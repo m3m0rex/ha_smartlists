@@ -292,6 +292,29 @@
       right.push(this._sec("📲", t.app_title, t.app_lead, [h("div", { class: "acts", style: "justify-content:flex-start" },
         h("button", { class: "btn2 primary", type: "button", onclick: () => window.dispatchEvent(new CustomEvent("smartlists-app-dialog", { detail: { list: this._config.entity } })) },
           "📲 " + t.app_install_guide))]));
+    // 📲 in der Home-Assistant-App unter Android: Verknüpfung auf dem Startbildschirm, die diese Seite öffnet. Die App
+    // kennt nur „Einstellungen zeigen“ (External Bus „config_screen/show“) – zu „Verknüpfungen“ selbst führt kein Sprung.
+    const ext = this._hass && this._hass.auth && this._hass.auth.external;
+    if (d && d.type !== "notes" && slCompanion() && /Android/i.test(navigator.userAgent || "") && ext && ext.config && ext.config.hasSettingsScreen) {
+      const path = location.pathname, scStatus = h("span", { class: "ok2" });
+      const copy = async () => {
+        let ok = false;
+        try { await navigator.clipboard.writeText(path); ok = true; } catch (e) {
+          try {
+            const ta = h("textarea", { style: "position:fixed;left:-999px;top:0;opacity:0", "aria-hidden": "true" });
+            ta.value = path; this.shadowRoot.append(ta); ta.select(); ok = document.execCommand("copy"); ta.remove();
+          } catch (e2) { ok = false; }
+        }
+        scStatus.textContent = ok ? "✓ " + t.copied_text : t.copy_failed;
+      };
+      right.push(this._sec("📲", t.app_title, t.app_sc_lead, [
+        this._setRow(t.app_sc_path, h("code", { class: "val" }, path)),
+        h("ol", { class: "shelp", style: "margin:8px 0;padding-left:20px" }, [t.app_sc_1, t.app_sc_2, t.app_sc_3].map((x) => h("li", {}, x))),
+        h("div", { class: "acts", style: "justify-content:flex-start" },
+          h("button", { class: "btn2", type: "button", onclick: copy }, t.app_sc_copy),
+          h("button", { class: "btn2 primary", type: "button", onclick: async () => { await copy(); try { ext.fireMessage({ type: "config_screen/show" }); } catch (e) { scStatus.textContent = t.error; } } }, "📲 " + t.app_sc_open),
+          scStatus)]));
+    }
     if (mayLink) right.push(this._shareLinkSection(canPeople));
     if (canPeople) left.push(this._sharing(mayLink));
     return { left, right };

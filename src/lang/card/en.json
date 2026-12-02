@@ -1014,5 +1014,12 @@
   "e_sec_use": "Input and controls",
   "e_sec_filter2": "Filters and several lists",
   "hh_show_clear_done": "The broom in the “Completed” row: removes all completed items.",
-  "hh_clear_expired_done": "Only on completed items; open ones keep their “expired” note."
+  "hh_clear_expired_done": "Only on completed items; open ones keep their “expired” note.",
+  "app_sc_lead": "An icon on the home screen that opens this page directly in the Home Assistant app.",
+  "app_sc_path": "Address of this page",
+  "app_sc_1": "Tap \"Open app settings\" – the address is copied on the way.",
+  "app_sc_2": "In the settings, choose \"Manage shortcuts\".",
+  "app_sc_3": "Create a shortcut, paste the address as its target and tap \"Add to home screen\".",
+  "app_sc_copy": "Copy address",
+  "app_sc_open": "Open app settings"
 }

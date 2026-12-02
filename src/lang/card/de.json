@@ -1014,5 +1014,12 @@
   "e_sec_use": "Eingabe und Bedienung",
   "e_sec_filter2": "Filter und mehrere Listen",
   "hh_show_clear_done": "Der Besen in der Zeile „Erledigt“: entfernt alle erledigten Einträge.",
-  "hh_clear_expired_done": "Nur bei erledigten Einträgen; offene behalten den Hinweis „abgelaufen“."
+  "hh_clear_expired_done": "Nur bei erledigten Einträgen; offene behalten den Hinweis „abgelaufen“.",
+  "app_sc_lead": "Ein Symbol auf dem Startbildschirm, das in der Home-Assistant-App direkt diese Seite öffnet.",
+  "app_sc_path": "Adresse dieser Seite",
+  "app_sc_1": "„App-Einstellungen öffnen“ antippen – die Adresse wird dabei kopiert.",
+  "app_sc_2": "In den Einstellungen „Verknüpfungen verwalten“ wählen.",
+  "app_sc_3": "Neue Verknüpfung anlegen, die Adresse als Ziel einfügen und „Zum Startbildschirm hinzufügen“ antippen.",
+  "app_sc_copy": "Adresse kopieren",
+  "app_sc_open": "App-Einstellungen öffnen"
 }

@@ -1014,5 +1014,12 @@
   "e_sec_use": "Entrada y controles",
   "e_sec_filter2": "Filtros y varias listas",
   "hh_show_clear_done": "La escoba en la fila «Completados»: quita todos los artículos completados.",
-  "hh_clear_expired_done": "Solo en los completados; los pendientes conservan el aviso «caducada»."
+  "hh_clear_expired_done": "Solo en los completados; los pendientes conservan el aviso «caducada».",
+  "app_sc_lead": "Un icono en la pantalla de inicio que abre esta página directamente en la app de Home Assistant.",
+  "app_sc_path": "Dirección de esta página",
+  "app_sc_1": "Toca «Abrir ajustes de la app»: la dirección se copia al hacerlo.",
+  "app_sc_2": "En los ajustes, elige «Gestionar accesos directos».",
+  "app_sc_3": "Crea un acceso directo, pega la dirección como destino y toca «Añadir a la pantalla de inicio».",
+  "app_sc_copy": "Copiar dirección",
+  "app_sc_open": "Abrir ajustes de la app"
 }

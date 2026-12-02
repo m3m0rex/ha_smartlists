@@ -1014,5 +1014,12 @@
   "e_sec_use": "Inserimento e comandi",
   "e_sec_filter2": "Filtri e più liste",
   "hh_show_clear_done": "La scopa nella riga «Completati»: rimuove tutti gli articoli completati.",
-  "hh_clear_expired_done": "Solo sui completati; quelli aperti mantengono l’avviso «scaduta»."
+  "hh_clear_expired_done": "Solo sui completati; quelli aperti mantengono l’avviso «scaduta».",
+  "app_sc_lead": "Un’icona nella schermata Home che apre direttamente questa pagina nell’app Home Assistant.",
+  "app_sc_path": "Indirizzo di questa pagina",
+  "app_sc_1": "Tocca «Apri impostazioni dell’app»: l’indirizzo viene copiato.",
+  "app_sc_2": "Nelle impostazioni scegli «Gestisci scorciatoie».",
+  "app_sc_3": "Crea una scorciatoia, incolla l’indirizzo come destinazione e tocca «Aggiungi alla schermata Home».",
+  "app_sc_copy": "Copia indirizzo",
+  "app_sc_open": "Apri impostazioni dell’app"
 }

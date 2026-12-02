@@ -1014,5 +1014,12 @@
   "e_sec_use": "Wpisywanie i obsługa",
   "e_sec_filter2": "Filtry i kilka list",
   "hh_show_clear_done": "Miotła w wierszu „Ukończone”: usuwa wszystkie ukończone pozycje.",
-  "hh_clear_expired_done": "Tylko przy ukończonych; otwarte zachowują dopisek „wygasła”."
+  "hh_clear_expired_done": "Tylko przy ukończonych; otwarte zachowują dopisek „wygasła”.",
+  "app_sc_lead": "Ikona na ekranie głównym, która otwiera tę stronę bezpośrednio w aplikacji Home Assistant.",
+  "app_sc_path": "Adres tej strony",
+  "app_sc_1": "Dotknij „Otwórz ustawienia aplikacji” – adres zostanie przy tym skopiowany.",
+  "app_sc_2": "W ustawieniach wybierz „Zarządzaj skrótami”.",
+  "app_sc_3": "Utwórz skrót, wklej adres jako cel i dotknij „Dodaj do ekranu głównego”.",
+  "app_sc_copy": "Kopiuj adres",
+  "app_sc_open": "Otwórz ustawienia aplikacji"
 }

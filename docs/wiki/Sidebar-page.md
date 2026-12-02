@@ -28,7 +28,9 @@ expenses* is switched on).
   home screen** that opens that list directly (optionally straight in **shopping mode**), full screen like an app – no
   extra app to install. Follow the steps shown: Android/Chrome *⋮ → Add to Home screen / Install app* (or the *Install* button),
   iPhone/Safari *Share → Add to Home Screen*. Several icons for different lists are possible. The button is
-  hidden inside the Home Assistant companion app and when the page already runs as an app. Behind it: on this
+  hidden inside the Home Assistant companion app and when the page already runs as an app. In the companion app on
+  Android the same place offers a shortcut instead: it copies the address of the page and opens the app settings,
+  where *Manage shortcuts* puts an icon for this page on the home screen (also on dashboards with the card). Behind it: on this
   page SmartLists points the browser to its own web-app manifest (`/smartlists?app=1&list=…&shopping=1`); on
   other pages Home Assistant's own manifest applies as usual. Login is shared with Home Assistant in the same
   browser.

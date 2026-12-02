@@ -1014,5 +1014,12 @@
   "e_sec_use": "Saisie et commandes",
   "e_sec_filter2": "Filtres et plusieurs listes",
   "hh_show_clear_done": "Le balai dans la ligne « Terminés » : supprime tous les articles terminés.",
-  "hh_clear_expired_done": "Seulement pour les articles terminés ; les ouverts gardent la mention « expirée »."
+  "hh_clear_expired_done": "Seulement pour les articles terminés ; les ouverts gardent la mention « expirée ».",
+  "app_sc_lead": "Une icône sur l’écran d’accueil qui ouvre directement cette page dans l’application Home Assistant.",
+  "app_sc_path": "Adresse de cette page",
+  "app_sc_1": "Touchez « Ouvrir les réglages de l’application » – l’adresse est copiée au passage.",
+  "app_sc_2": "Dans les réglages, choisissez « Gérer les raccourcis ».",
+  "app_sc_3": "Créez un raccourci, collez l’adresse comme cible et touchez « Ajouter à l’écran d’accueil ».",
+  "app_sc_copy": "Copier l’adresse",
+  "app_sc_open": "Ouvrir les réglages de l’application"
 }

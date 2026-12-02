@@ -3,6 +3,15 @@
 All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [4.1.12] – 2026-12-02
+
+### Added
+
+- **Home screen icon from the Home Assistant app (Android).** "Settings of this list" shows a section
+  "Save as app on the home screen" inside the Companion app: it copies the address of the current page and opens
+  the app settings, where "Manage shortcuts" creates the icon. The app offers no direct jump to the shortcuts, so
+  the last two taps are described in the section.
+
 ## [4.1.11] – 2026-11-28
 
 ### Fixed

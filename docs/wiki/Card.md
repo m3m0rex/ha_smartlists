@@ -174,15 +174,15 @@ layout: columns
 - **Input**: type `2 kg Äpfel @REWE` – quantity, unit, store and category are recognised. ↑/↓, Tab
   and Enter pick suggestions; tap the category chip to change it (remembered for similar items).
 - **Long press** (or right click / double click, see the gear menu) opens the item menu: edit, move,
-  copy, change category, delete, **select**.
-- The menu starts with rename, category, favourite, watch list and due date; move, copy, select, copy as text
+  copy, change category, delete.
+- The menu starts with rename, category, favourite, watch list and due date; move, copy, copy as text
   and history are behind **More actions …**, delete is the last entry.
 - **Favourite**: *Favourite – move to the top* in the item menu. Favourites carry a ★ and stand first, in every
   sort order and within their category.
 - **Due on**: in the item menu – a date, optionally a time, *Remind me when it is due* and *Add to calendar*.
   Overdue items (red) and those due today (yellow) are in a section **Due** at the very top; later ones show
   "tomorrow" or weekday and date. See [[Shopping helpers]] → *Due dates, reminders and calendar*.
-- **Select several**: *More actions … → Select* in the item menu or *⋯ → Select several*. Tap rows to mark them; the bar at the
+- **Select several**: *⋯ → Select several*. Tap rows to mark them; the bar at the
   top moves, copies, checks off or deletes all marked items at once (*All* / *None*, ✕ ends it). ↶ undoes it.
 - **Price in the text**: `Milk 2 l 1,19€ @REWE` – the price (anywhere in the text, also `€1.19` or
   `1.19 EUR`) is shown in the preview, saved as price (per unit) and not kept in the item name. Works

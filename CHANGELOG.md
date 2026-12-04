@@ -8,8 +8,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ### Changed
 
 - **Shorter item menu.** The menu of an entry starts with the five most used actions: rename, change category,
-  favourite, watch list and due date. Move, copy, select, copy as text and history sit behind
-  "More actions …"; delete stays visible as the last entry. Which actions are offered at all is still set under *Settings → Operation*.
+  favourite, watch list and due date. Move, copy, copy as text and history sit behind
+  "More actions …"; delete stays visible as the last entry. "Select" left the item menu – selecting several
+  entries is under *⋯ → Select several*. Which actions are offered at all is still set under *Settings → Operation*.
 
 ### Added
 

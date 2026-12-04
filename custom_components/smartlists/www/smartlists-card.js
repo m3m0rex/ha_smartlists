@@ -2489,7 +2489,7 @@ class SmartListsCard extends HTMLElement {
         else if (a === "delete") { this._closeMenu(); this._deleteItems([it]); }
         else this._openMenu(it, m.row, a);
       }, a === "delete" ? "danger" : ""); });
-      if (d.type !== "notes") E.select = item(ICON.check, t.m_select, () => this._startSelect(it));
+      // „Auswählen“ steht nicht mehr hier – mehrere auswählen geht über ⋯ oben rechts
       E.copy_text = item(ICON.copy, t.m_copy_text, () => { this._closeMenu(); this._copyText([it]); });
       // 4.0: Stern (Favoriten stehen oben) und Fälligkeit mit Erinnerung – für alle, die abhaken dürfen
       if (d.type !== "notes" && p.toggle) {
@@ -2506,7 +2506,7 @@ class SmartListsCard extends HTMLElement {
         try { await this._call("watch_set", { add: showName(it.name) }, false); this._toast(`⭐ ${showName(it.name)} ${t.wl_added}`); } catch (e) { this._toast((e && e.message) || t.error); }
       });
       const main = ["rename", "category", "fav", "watch", "due"].filter((k) => E[k]);
-      const rest = ["move", "copy", "select", "copy_text", "history"].filter((k) => E[k]);
+      const rest = ["move", "copy", "copy_text", "history"].filter((k) => E[k]);
       // lohnt das Aufklappen nicht (höchstens zwei weitere, oder oben stünde nichts), steht alles gleich da
       const fold = main.length > 0 && rest.length > 2 && !m.more;
       // „Löschen“ steht immer als Letztes, unter „Weitere Aktionen“ – sichtbar, aber nicht zwischen den häufigen Aktionen

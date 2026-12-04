@@ -175,8 +175,8 @@ layout: columns
   and Enter pick suggestions; tap the category chip to change it (remembered for similar items).
 - **Long press** (or right click / double click, see the gear menu) opens the item menu: edit, move,
   copy, change category, delete, **select**.
-- The menu starts with rename, category, favourite, watch list and due date; move, copy, select, copy as text,
-  history and delete are behind **More actions …**.
+- The menu starts with rename, category, favourite, watch list and due date; move, copy, select, copy as text
+  and history are behind **More actions …**, delete is the last entry.
 - **Favourite**: *Favourite – move to the top* in the item menu. Favourites carry a ★ and stand first, in every
   sort order and within their category.
 - **Due on**: in the item menu – a date, optionally a time, *Remind me when it is due* and *Add to calendar*.

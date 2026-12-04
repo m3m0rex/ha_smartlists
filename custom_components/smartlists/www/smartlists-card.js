@@ -2506,11 +2506,12 @@ class SmartListsCard extends HTMLElement {
         try { await this._call("watch_set", { add: showName(it.name) }, false); this._toast(`⭐ ${showName(it.name)} ${t.wl_added}`); } catch (e) { this._toast((e && e.message) || t.error); }
       });
       const main = ["rename", "category", "fav", "watch", "due"].filter((k) => E[k]);
-      const rest = ["move", "copy", "select", "copy_text", "history", "delete"].filter((k) => E[k]);
+      const rest = ["move", "copy", "select", "copy_text", "history"].filter((k) => E[k]);
       // lohnt das Aufklappen nicht (höchstens zwei weitere, oder oben stünde nichts), steht alles gleich da
       const fold = main.length > 0 && rest.length > 2 && !m.more;
+      // „Löschen“ steht immer als Letztes, unter „Weitere Aktionen“ – sichtbar, aber nicht zwischen den häufigen Aktionen
       body = [head(it.name), ...main.map((k) => E[k]),
-        fold ? item(ICON.dots, t.m_more, () => { this._menu = { ...m, more: true }; this._renderMenu(); }) : rest.map((k) => E[k])];
+        fold ? item(ICON.dots, t.m_more, () => { this._menu = { ...m, more: true }; this._renderMenu(); }) : rest.map((k) => E[k]), E.delete || null];
       if (!actions.length && !main.length) body.push(h("div", { class: "empty" }, t.readonly));
     } else if (m.view === "move" || m.view === "copy") {
       const targets = (this._targets || []).filter((l) => l.entity_id !== this._config.entity && l.can_add

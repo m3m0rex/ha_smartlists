@@ -1021,5 +1021,6 @@
   "app_sc_2": "En los ajustes, elige «Gestionar accesos directos».",
   "app_sc_3": "Crea un acceso directo, pega la dirección como destino y toca «Añadir a la pantalla de inicio».",
   "app_sc_copy": "Copiar dirección",
-  "app_sc_open": "Abrir ajustes de la app"
+  "app_sc_open": "Abrir ajustes de la app",
+  "m_more": "Más acciones …"
 }

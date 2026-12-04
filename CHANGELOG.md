@@ -3,7 +3,13 @@
 All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
-## [4.1.12] – 2026-12-02
+## [4.1.12] – 2026-12-04
+
+### Changed
+
+- **Shorter item menu.** The menu of an entry starts with the five most used actions: rename, change category,
+  favourite, watch list and due date. Move, copy, select, copy as text, history and delete sit behind
+  "More actions …". Which actions are offered at all is still set under *Settings → Operation*.
 
 ### Added
 

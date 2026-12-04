@@ -1021,5 +1021,6 @@
   "app_sc_2": "In the settings, choose \"Manage shortcuts\".",
   "app_sc_3": "Create a shortcut, paste the address as its target and tap \"Add to home screen\".",
   "app_sc_copy": "Copy address",
-  "app_sc_open": "Open app settings"
+  "app_sc_open": "Open app settings",
+  "m_more": "More actions …"
 }

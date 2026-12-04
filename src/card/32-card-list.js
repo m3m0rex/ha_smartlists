@@ -383,28 +383,36 @@
       };
       const icons = { rename: ICON.pencil, move: ICON.move, copy: ICON.copy, category: ICON.tagIcon, delete: ICON.trash };
       const actions = (this._ui.menu_actions || MENU_ACTIONS).filter((a) => allowed[a]);
-      body = [head(it.name), ...actions.map((a) => item(icons[a], t["m_" + a], () => {
+      // Das Wichtigste zuerst (Umbenennen, Kategorie, Favorit, Merkliste, Fällig am) – alles Weitere hinter „Weitere Aktionen“
+      const E = {};
+      actions.forEach((a) => { E[a] = item(icons[a], t["m_" + a], () => {
         if (a === "rename") { this._closeMenu(); this._editing = it.uid; this._renderList(); }
         else if (a === "delete") { this._closeMenu(); this._deleteItems([it]); }
         else this._openMenu(it, m.row, a);
-      }, a === "delete" ? "danger" : ""))];
-      if (!actions.length) body.push(h("div", { class: "empty" }, t.readonly));
-      if (d.type !== "notes") body.push(item(ICON.check, t.m_select, () => this._startSelect(it)));
-      body.push(item(ICON.copy, t.m_copy_text, () => { this._closeMenu(); this._copyText([it]); }));
+      }, a === "delete" ? "danger" : ""); });
+      if (d.type !== "notes") E.select = item(ICON.check, t.m_select, () => this._startSelect(it));
+      E.copy_text = item(ICON.copy, t.m_copy_text, () => { this._closeMenu(); this._copyText([it]); });
       // 4.0: Stern (Favoriten stehen oben) und Fälligkeit mit Erinnerung – für alle, die abhaken dürfen
       if (d.type !== "notes" && p.toggle) {
-        body.push(item(ICON.star, it.favorite ? t.m_unfav : t.m_fav, async () => {
+        E.fav = item(ICON.star, it.favorite ? t.m_unfav : t.m_fav, async () => {
           this._closeMenu();
           try { await this._call("set_item_marks", { uid: it.uid, favorite: !it.favorite, name: it.name }, true); this._load(); } catch (e) { this._toast((e && e.message) || t.error); }
-        }));
-        body.push(item(ICON.clock, it.due ? `${t.m_due}: ${slDue(it.due)}` : t.m_due, () => this._openMenu(it, m.row, "due")));
+        });
+        E.due = item(ICON.clock, it.due ? `${t.m_due}: ${slDue(it.due)}` : t.m_due, () => this._openMenu(it, m.row, "due"));
       }
-      if (d.type !== "notes") body.push(item(ICON.history, t.ih_title, () => this._openMenu(it, m.row, "history")));
+      if (d.type !== "notes") E.history = item(ICON.history, t.ih_title, () => this._openMenu(it, m.row, "history"));
       // 4.0: Produkt merken – SmartLists meldet, wenn es im Angebot ist (Einstellungen → Preise & Währung)
-      if (d.type !== "notes" && !this._plain && it.name) body.push(item(ICON.star || ICON.check, t.wl_menu, async () => {
+      if (d.type !== "notes" && !this._plain && it.name) E.watch = item(ICON.star || ICON.check, t.wl_menu, async () => {
         this._closeMenu();
         try { await this._call("watch_set", { add: showName(it.name) }, false); this._toast(`⭐ ${showName(it.name)} ${t.wl_added}`); } catch (e) { this._toast((e && e.message) || t.error); }
-      }));
+      });
+      const main = ["rename", "category", "fav", "watch", "due"].filter((k) => E[k]);
+      const rest = ["move", "copy", "select", "copy_text", "history", "delete"].filter((k) => E[k]);
+      // lohnt das Aufklappen nicht (höchstens zwei weitere, oder oben stünde nichts), steht alles gleich da
+      const fold = main.length > 0 && rest.length > 2 && !m.more;
+      body = [head(it.name), ...main.map((k) => E[k]),
+        fold ? item(ICON.dots, t.m_more, () => { this._menu = { ...m, more: true }; this._renderMenu(); }) : rest.map((k) => E[k])];
+      if (!actions.length && !main.length) body.push(h("div", { class: "empty" }, t.readonly));
     } else if (m.view === "move" || m.view === "copy") {
       const targets = (this._targets || []).filter((l) => l.entity_id !== this._config.entity && l.can_add
         && (l.type === "notes") === (d.type === "notes"));

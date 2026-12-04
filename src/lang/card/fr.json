@@ -1021,5 +1021,6 @@
   "app_sc_2": "Dans les réglages, choisissez « Gérer les raccourcis ».",
   "app_sc_3": "Créez un raccourci, collez l’adresse comme cible et touchez « Ajouter à l’écran d’accueil ».",
   "app_sc_copy": "Copier l’adresse",
-  "app_sc_open": "Ouvrir les réglages de l’application"
+  "app_sc_open": "Ouvrir les réglages de l’application",
+  "m_more": "Autres actions …"
 }

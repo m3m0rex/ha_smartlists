@@ -330,6 +330,14 @@ class Learning:
         bought = [int(t) for t in entry.get("bought", []) if isinstance(t, (int, float))]
         # mehrfach am selben Tag abgehakt (z. B. ab/an) zählt einmal
         if not bought or abs(now - bought[-1]) > 12 * 3600:
+            # je Liste mitzählen (für „häufig gekauft“ je Liste); Käufe von vor 4.1.12 kennen ihre Liste nicht → "*"
+            per_list = entry.get("bought_lists")
+            if not isinstance(per_list, dict):
+                per_list = {"*": len(bought)} if bought else {}
+            where = entity_id or "*"
+            per_list[where] = int(per_list.get(where, 0)) + 1
+            entry["bought_lists"] = per_list
+            entry["bought_in"] = where
             bought.append(now)
         entry["bought"] = sorted(bought)[-TIMES_KEPT:]
         self.history[key] = entry
@@ -346,6 +354,9 @@ class Learning:
             return
         if time.time() - int(entry["bought"][-1]) < 600:
             entry["bought"] = entry["bought"][:-1]
+            per_list, where = entry.get("bought_lists"), entry.get("bought_in")
+            if isinstance(per_list, dict) and where in per_list:
+                per_list[where] = max(0, int(per_list[where]) - 1)
             self._changed()
 
     @callback
@@ -359,6 +370,8 @@ class Learning:
                 continue
             if entry.get("bought") or entry.get("times"):
                 entry.pop("bought", None)
+                entry.pop("bought_lists", None)
+                entry.pop("bought_in", None)
                 entry.pop("times", None)
                 entry.pop("auto_added_for", None)
                 n += 1
@@ -604,13 +617,21 @@ class Learning:
         for key, entry in self.history.items():
             if keys is not None and key not in keys:
                 continue
-            if not scoped_count(entry, scope):
+            if not scoped_count(entry, scope) and not scoped_bought(entry, scope):
                 continue
+            # die Käufe je Liste (Grundlage von „häufig gekauft“) mit zurücksetzen; die Kauf-Zeitpunkte der Statistik bleiben
+            bought_lists = entry.get("bought_lists")
+            if not isinstance(bought_lists, dict):
+                bought_lists = {"*": len(entry.get("bought") or [])} if entry.get("bought") else {}
             if scope is None:
                 entry["count"] = 0
                 entry["lists"] = {}
+                entry["bought_lists"] = {}
                 entry.pop("off", None)
             else:
+                entry["bought_lists"] = {k: v for k, v in bought_lists.items() if k not in scope}
+                if "*" in bought_lists:
+                    entry["off"] = sorted(set(entry.get("off") or []) | scope)
                 per_list = dict(entry.get("lists") or {})
                 if not per_list and int(entry.get("count", 0)) > 0:
                     per_list["*"] = int(entry.get("count", 0))  # alter Verlauf ohne Liste: gilt sonst überall
@@ -703,11 +724,13 @@ class Learning:
 
         def score(e: dict[str, Any]) -> float:
             # Häufigkeit zählt, lange nicht Gekauftes verliert langsam an Gewicht (Halbwert ~60 Tage)
-            age_days = max(0.0, (now - float(e.get("last", now))) / 86400)
-            return scoped_count(e, scope) * 0.5 ** (age_days / 60)
+            bought = e.get("bought") or []
+            age_days = max(0.0, (now - float(bought[-1] if bought else e.get("last", now))) / 86400)
+            return scoped_bought(e, scope) * 0.5 ** (age_days / 60)
 
+        # gekauft = abgehakt: nur Hinzufügen zählt hier nicht (seit 4.1.12) – ab zwei Käufen an verschiedenen Tagen
         ranked = sorted(
-            (e for k, e in self.history.items() if k not in present and scoped_count(e, scope) >= 2),
+            (e for k, e in self.history.items() if k not in present and scoped_bought(e, scope) >= 2),
             key=score,
             reverse=True,
         )
@@ -847,6 +870,19 @@ def currency_symbols(appearance: dict[str, Any] | None) -> tuple[str, ...]:
     return CURRENCIES.get((appearance or {}).get("currency") or "EUR", CURRENCIES["EUR"])
 BADGE_STYLES = ("filled", "soft", "outline", "text")
 MARK_KINDS = ("count", "size", "offer")
+
+
+def scoped_bought(entry: dict[str, Any], scope: set[str] | None) -> int:
+    """Wie oft ein Artikel in den Listen `scope` gekauft (abgehakt) wurde. None = überall. Käufe von vor 4.1.12
+    kennen ihre Liste nicht: sie gelten in jeder Liste, in der der Artikel schon einmal stand."""
+    per_list = entry.get("bought_lists")
+    if not isinstance(per_list, dict):
+        return len(entry.get("bought") or []) if scoped_count(entry, scope) >= 1 else 0
+    if scope is None:
+        return sum(int(v) for v in per_list.values())
+    off = set(entry.get("off") or ())
+    here = scoped_count(entry, scope) >= 1
+    return sum(int(v) for k, v in per_list.items() if (k == "*" and here and not (scope & off)) or k in scope)
 
 
 def scoped_count(entry: dict[str, Any], scope: set[str] | None) -> int:

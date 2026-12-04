@@ -108,6 +108,31 @@ def test_reset_settings_and_data():
     assert learning.config()["setup_needed"]  # alles leer → Assistent erscheint wieder von selbst
 
 
+def _bought(learning, text, entity_id, times):
+    """So oft abgehakt, an verschiedenen Tagen (am selben Tag zählt es nur einmal)."""
+    now = int(time.time())
+    for i in range(times):
+        learning.record_bought(text, entity_id, when=now - (times - i) * 86400)
+
+
+def test_frequent_counts_purchases_not_additions():
+    """„Häufig gekauft“: nur Hinzufügen reicht nicht – erst zwei Käufe (abgehakt) an verschiedenen Tagen."""
+    learning = _learning()
+    names = lambda r: {s["name"] for s in r["suggestions"]}  # noqa: E731
+    for _ in range(5):
+        learning.record("Hefe", "todo.einkauf")
+    assert "Hefe" not in names(learning.suggest("", [], 10, {"todo.einkauf"}))  # fünfmal hinzugefügt, nie gekauft
+    learning.record_bought("Hefe", "todo.einkauf")
+    learning.record_bought("Hefe", "todo.einkauf")  # am selben Tag: zählt einmal
+    assert "Hefe" not in names(learning.suggest("", [], 10, {"todo.einkauf"}))
+    learning.history["hefe"]["bought"][-1] -= 86400  # der erste Kauf war gestern
+    learning.record_bought("Hefe", "todo.einkauf")
+    assert "Hefe" in names(learning.suggest("", [], 10, {"todo.einkauf"}))
+    assert "Hefe" not in names(learning.suggest("", [], 10, {"todo.tier"}))  # in der anderen Liste nie gekauft
+    learning.unrecord_bought("Hefe")  # Fehltipp gleich zurückgenommen
+    assert "Hefe" not in names(learning.suggest("", [], 10, {"todo.einkauf"}))
+
+
 def test_history_per_list_and_scope():
     """Häufig gekauft / Vorschläge je Liste; kombinierte Liste = ihre Quell-Listen; alter Verlauf gilt überall."""
     from smartlists.learning import scoped_count
@@ -118,6 +143,8 @@ def test_history_per_list_and_scope():
         learning.record("Hundefutter", "todo.tier")
     for _ in range(2):
         learning.record("Milch", "todo.einkauf")
+    _bought(learning, "Hundefutter", "todo.tier", 3)
+    _bought(learning, "Milch", "todo.einkauf", 2)
     learning.record("Senf", "todo.einkauf")
     assert learning.history["senf"]["lists"] == {"*": 3, "todo.einkauf": 1}
     assert scoped_count(learning.history["hundefutter"], {"todo.einkauf"}) == 0
@@ -356,11 +383,16 @@ def test_reset_frequent_per_list_and_single():
     from smartlists.learning import scoped_count
 
     learning = _learning()
-    learning.history["senf"] = {"name": "Senf", "count": 3, "last": int(time.time())}  # von vor 3.9.4 (gilt überall)
+    now = int(time.time())
+    learning.history["senf"] = {"name": "Senf", "count": 3, "last": now, "bought": [now - 3 * 86400, now - 2 * 86400, now - 86400]}  # von vor 3.9.4 (gilt überall)
     for _ in range(3):
         learning.record("Milch", "todo.einkauf")
         learning.record("Milch", "todo.tier")
         learning.record("Brot", "todo.einkauf")
+    _bought(learning, "Milch", "todo.einkauf", 3)
+    learning.history["milch"]["bought"] = []  # je Liste zählt bought_lists; so darf auch die zweite Liste an denselben Tagen kaufen
+    _bought(learning, "Milch", "todo.tier", 3)
+    _bought(learning, "Brot", "todo.einkauf", 3)
     names = lambda r: {s["name"] for s in r["suggestions"]}  # noqa: E731
     assert {"Milch", "Brot", "Senf"} <= names(learning.suggest("", [], 10, {"todo.einkauf"}))
 
@@ -375,6 +407,8 @@ def test_reset_frequent_per_list_and_single():
     assert scoped_count(learning.history["senf"], {"todo.tier"}) == 3
     for _ in range(2):  # danach wieder neu lernen
         learning.record("Brot", "todo.einkauf")
+    learning.history["brot"]["bought"] = []
+    _bought(learning, "Brot", "todo.einkauf", 2)
     assert "Brot" in names(learning.suggest("", [], 10, {"todo.einkauf"}))
     learning.reset_frequent(None, ["Milch"])  # „aus allen Listen“: überall
     assert "Milch" not in names(learning.suggest("", [], 10, None))

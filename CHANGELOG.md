@@ -7,6 +7,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Changed
 
+- **"Frequently bought" counts purchases.** The chips under the input used to count how often an item was
+  *added*. Now an item counts when it is checked off, and it appears after two purchases on different days – per
+  list, as before. Items that were only added and never checked off no longer show up there, so the row can be
+  shorter after the update. Resetting "frequently bought" of a list resets this count as well.
 - **Shorter item menu.** The menu of an entry starts with the five most used actions: rename, change category,
   favourite, watch list and due date. Move, copy, copy as text and history sit behind
   "More actions …"; delete stays visible as the last entry. "Select" left the item menu – selecting several

@@ -13,7 +13,8 @@ applies to all users and is synced with the app. Remembered categories can be ch
 
 **Suggestions** while typing come from the history (frequent and recent items), the list itself and
 the products of the active packs (about 1,050 in the German pack), including the usual or last used unit. An empty input shows
-"frequently bought" items that are not on the list.
+"frequently bought" items that are not on the list. An item counts as bought when it is **checked off**; it appears there
+after two purchases on different days. Adding alone does not count (since 4.1.12).
 
 History and "frequently bought" are **per list** by default: what you buy in the pet list does not show up in
 the grocery list. A combined list shows what was bought in its source lists. Switch a list to *from all lists*

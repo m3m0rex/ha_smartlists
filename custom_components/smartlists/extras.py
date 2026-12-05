@@ -311,7 +311,7 @@ class Extras:
     @staticmethod
     def _watch_names(names: Any) -> list[str]:
         seen: set[str] = set()
-        return [n for n in (" ".join(str(x).split())[:60] for x in names or []) if n and not (n.lower() in seen or seen.add(n.lower()))][:60]
+        return [n for n in (" ".join(str(x).split())[:240] for x in names or []) if n and not (n.lower() in seen or seen.add(n.lower()))][:60]
 
     @callback
     def watch_user(self, user_id: str, first_name: str = "Merkliste") -> dict[str, Any]:

@@ -82,9 +82,54 @@ def _words(text: str) -> list[str]:
     return [w for w in re.split(r"[^a-z0-9]+", norm(text)) if len(w) > 1]
 
 
+# Merk-Begriffe können mehr als Wörter (wie in der SmartDiscounts-Karte):
+#   "5,0 Original"   genau dieser Wortlaut am Stück – sonst träfe „Original“ jedes Angebot mit diesem Wort
+#   /-Fleischkäse    Angebote mit diesem Wort ausblenden; /-"Fleischkäse Pizza" für mehrere Wörter
+_QUOTES = '"„“”'
+_TERM_RE = re.compile(rf'/-\s*(?:[{_QUOTES}]([^{_QUOTES}]*)[{_QUOTES}]|(\S+))|[{_QUOTES}]([^{_QUOTES}]+)[{_QUOTES}]')
+_HIDE_RE = re.compile(rf'/-\s*(?:[{_QUOTES}][^{_QUOTES}]*[{_QUOTES}]|\S+)')
+
+
+def _squash(text: Any) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", norm(text)).strip()
+
+
+def parse_term(name: str) -> tuple[list[str], list[str], str]:
+    """(ausgeblendet, genauer Wortlaut, übrige Wörter) eines Merk-Begriffs."""
+    hide: list[str] = []
+    exact: list[str] = []
+
+    def take(m: re.Match[str]) -> str:
+        if m.group(3) is not None:
+            if _squash(m.group(3)):
+                exact.append(_squash(m.group(3)))
+        elif _squash(m.group(1) if m.group(1) is not None else m.group(2)):
+            hide.append(_squash(m.group(1) if m.group(1) is not None else m.group(2)))
+        return " "
+
+    rest = " ".join(_TERM_RE.sub(take, str(name or "")).split())
+    return hide, exact, rest
+
+
+def term_label(name: str) -> str:
+    """Der Begriff ohne seine Ausblendungen – so bleibt der Schlüssel „schon gemeldet“ gleich, wenn eine dazukommt."""
+    return " ".join(_HIDE_RE.sub(" ", str(name or "")).split())
+
+
 def matches(name: str, title: str) -> bool:
     """Passt ein Angebot zu einem gemerkten Produkt? Jedes Wort muss als ganzes Wort (oder Ende eines
     zusammengesetzten Wortes: Kaffee → Filterkaffee) vorkommen – Butter passt nicht auf Butterkeks."""
+    name = str(name or "")
+    if "/-" in name or any(q in name for q in _QUOTES):
+        hide, exact, rest = parse_term(name)
+        have = f" {_squash(title)} "
+        if any(x in have for x in hide) or not all(f" {x} " in have for x in exact):
+            return False
+        return _plain_match(rest, title) if rest else bool(exact)
+    return _plain_match(name, title)
+
+
+def _plain_match(name: str, title: str) -> bool:
     want, have = [_stem(w) for w in _words(name)], [_stem(w) for w in _words(title)]
     if not want or not have:
         return False
@@ -235,7 +280,7 @@ def deals_for(offers: list[dict[str, Any]], name: str) -> list[dict[str, Any]]:
 
 
 def _key(term: str, offer: dict[str, Any]) -> str:
-    return f"{norm(term)}|{offer['store']}|{offer['name']}|{offer['price']}|{offer['until'] or ''}"
+    return f"{norm(term_label(term))}|{offer['store']}|{offer['name']}|{offer['price']}|{offer['until'] or ''}"
 
 
 def _watch_lines(fresh: list[tuple[str, dict[str, Any]]]) -> str:

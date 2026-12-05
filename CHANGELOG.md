@@ -3,10 +3,13 @@
 All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
-## [4.1.12] – 2026-12-04
+## [4.1.12] – 2026-12-05
 
 ### Changed
 
+- **Watch list terms: exact wording and hidden products.** The notification "is on offer" understands the same
+  terms as the SmartDiscounts card: `"5,0 Original"` in quotes matches only this exact wording, `/-word` or
+  `/-"two words"` leaves out offers containing it (`Pizza /-Fleischkäse`). A term may now be 240 characters long.
 - **"Frequently bought" counts purchases.** The chips under the input used to count how often an item was
   *added*. Now an item counts when it is checked off, and it appears after two purchases on different days – per
   list, as before. Items that were only added and never checked off no longer show up there, so the row can be

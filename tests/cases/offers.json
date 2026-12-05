@@ -10,7 +10,19 @@
     ["Milch", "Milchreis", false],
     ["Pils", "Premium Pils Kasten", true],
     ["Brot", "Brötchen", false],
-    ["", "Butter", false]
+    ["", "Butter", false],
+    ["\"5,0 Original\"", "5,0 Original Pils 0,5 l", true],
+    ["\"5,0 Original\"", "Jever Original", false],
+    ["\"5,0 Original\"", "Bier 15,0 Original", false],
+    ["5,0 Original", "Jever Original", true],
+    ["Pizza /-Fleischkäse", "Dr. Oetker Pizza Tradizionale", true],
+    ["Pizza /-Fleischkäse", "Fleischkäse Pizza", false],
+    ["Pizza /-Fleischkäse", "Pizzafleischkäse Pizza", false],
+    ["Pizza /-\"Fleischkäse Pizza\"", "Fleischkäse Pizza", false],
+    ["Pizza /-\"Fleischkäse Pizza\"", "Wagner Pizza", true],
+    ["„5,0 Original“ /-Radler", "5,0 Original Radler", false],
+    ["Coca-Cola", "Coca-Cola Zero 1,5 l", true],
+    ["/-Pizza", "Pizza", false]
   ],
   "num": [
     ["11,49 €", 11.49], ["1.11 €", 1.11], ["€ 10.98", 10.98], [5.49, 5.49], ["gratis", null], ["", null], ["0,79", 0.79]

@@ -46,7 +46,7 @@ const ICON = {
 };
 
 // Wird beim Release mit manifest.json hochgezählt; weicht sie von der Integration ab, ist die Karte im Browser-Cache veraltet
-const CARD_VERSION = "4.1.12";
+const CARD_VERSION = "4.1.13";
 // Fehlgeschlagene Server-Aufrufe, die die Oberfläche nicht aufhalten sollen: wenigstens in der Browser-Konsole zeigen
 const slWarn = (what, err) => { try { console.warn(`SmartLists: ${what} failed –`, (err && err.message) || err); } catch (e) { /* */ } };
 const SORT_MODES = ["category", "alpha", "added", "list"];
@@ -1521,6 +1521,7 @@ class SmartListsCard extends HTMLElement {
     this._sortMode = SORT_MODES.includes(saved) ? saved : this._config.sort;
     this._loadUi();
     this._shopping = !!this._config.start_shopping;
+    if (this._shopping) this._beginShop();
     this._menu = null;
     this._snack = null;
     this._data = null;
@@ -1923,6 +1924,10 @@ class SmartListsCard extends HTMLElement {
     // Zahl im Kopf und Fortschritt: nur was die Karte zeigt (feste Filter wie filter_store, Filter-Leiste, Markt im Einkaufsmodus)
     const shown = d.items.filter((i) => this._passesFilters(i));
     const open = shown.filter((i) => !i.checked);
+    // im Einkaufsmodus: im Wagen ist nur, was in diesem Einkauf abgehakt wurde – nicht alles, was unter „Erledigt“ liegt
+    if (this._shopping && this._shopSince) this._touchShop();
+    const since = this._tripSince(d);
+    const cart = shown.filter((i) => i.checked && (!since || (i.checked_at && i.checked_at >= since)));
     // Trefferzahl schon hier, der Kopf wird vor der Liste gezeichnet
     this._hitCount = this._searchQuery ? d.items.filter((i) => this._passesFilters(i) && this._matches(i, d)).length : 0;
     fill(this._headEl, 
@@ -1946,7 +1951,7 @@ class SmartListsCard extends HTMLElement {
         `${this._isOffline() ? "📴 " + t.offline : "⏳"}${this._offQueue().length ? " · " + this._offQueue().length : ""}`) : null,
       !this._config.show_count ? null : h("span", { class: "count" }, this._searchQuery
         ? `${this._hitCount ?? 0} ${t.hits}`
-        : this._shopping ? `${shown.length - open.length}/${shown.length} ${t.in_cart}` : `${open.length} ${t.open}`),
+        : this._shopping ? `${cart.length}/${open.length + cart.length} ${t.in_cart}` : `${open.length} ${t.open}`),
       // Kopfzeile schlank: Suche, Rückgängig (wenn möglich), Einkaufsmodus und ⋯ – der Rest steckt im ⋯-Menü
       this._config.show_search ? iconBtn(this._search != null ? ICON.close : ICON.search, t.search, () => this._toggleSearch()) : null,
       this._undo && this._config.show_undo ? iconBtn(ICON.undo, `${t.undo}: ${this._undo.label}`, () => this._runUndo()) : null,
@@ -1958,7 +1963,7 @@ class SmartListsCard extends HTMLElement {
         : this._moreItems(d).length ? iconBtn(ICON.dots, t.more, () => { this._moreOpen = !this._moreOpen; this._renderMore(); }, "morebtn") : null
     );
     this._renderMore();
-    const pct = shown.length ? Math.round((100 * (shown.length - open.length)) / shown.length) : 0;
+    const pct = open.length + cart.length ? Math.round((100 * cart.length) / (open.length + cart.length)) : 0;
     fill(this._progressEl, this._shopping ? h("div", { class: "progress", role: "progressbar", "aria-valuenow": String(pct),
       "aria-valuemin": "0", "aria-valuemax": "100" }, h("div", { style: `width:${pct}%` })) : "");
     this._headEl.hidden = !this._config.show_header;
@@ -2300,8 +2305,37 @@ class SmartListsCard extends HTMLElement {
     this._renderList();
   }
 
+  // Beginn des laufenden Einkaufs (Sekunden, wie checked_at vom Server): „x/y im Wagen“ zählt nur, was seitdem
+  // abgehakt wurde. Je Liste und Gerät gemerkt: war der Einkaufsmodus höchstens 30 min aus (oder die Seite neu
+  // geladen), geht derselbe Einkauf weiter – längere Pause, etwa auf dem Weg zum nächsten Markt, beginnt einen neuen.
+  _beginShop() {
+    const key = `smartlists-shopsince:${this._config.entity}`, now = Math.floor(Date.now() / 1000);
+    let prev = 0, last = 0;
+    try { prev = Number(localStorage.getItem(key)) || 0; last = Number(localStorage.getItem(`${key}:last`)) || 0; } catch (e) { /* */ }
+    this._shopSince = prev && last && now - last < 30 * 60 ? prev : now;
+    try { localStorage.setItem(key, String(this._shopSince)); } catch (e) { /* */ }
+    this._touchShop(true);
+  }
+  // „zuletzt im Einkaufsmodus“ – höchstens einmal je Minute geschrieben
+  _touchShop(force) {
+    const now = Math.floor(Date.now() / 1000);
+    if (!force && this._shopTouched && now - this._shopTouched < 60) return;
+    this._shopTouched = now;
+    try { localStorage.setItem(`smartlists-shopsince:${this._config.entity}:last`, String(now)); } catch (e) { /* */ }
+  }
+  _endShop() {
+    this._shopSince = null;
+    try { localStorage.removeItem(`smartlists-shopsince:${this._config.entity}`); localStorage.removeItem(`smartlists-shopsince:${this._config.entity}:last`); } catch (e) { /* */ }
+  }
+  // Ab wann etwas als „im Wagen“ zählt: im Einkaufsmodus seit seinem Beginn (2 min Spielraum für die Uhr des Geräts),
+  // sonst seit dem letzten „Einkauf beendet“ (null = alles Abgehakte)
+  _tripSince(d) {
+    const since = this._shopping && this._shopSince ? this._shopSince - 120 : 0;
+    return Math.max(since, (d && d.trip_start) || 0) || null;
+  }
   async _toggleShopping() {
     this._shopping = !this._shopping;
+    if (this._shopping) this._beginShop(); else if (this._shopSince) this._touchShop(true);
     if (this._shopping) { this._editing = null; this._closeMenu && this._closeMenu(); }  // offene Bearbeitung beenden
     this._shopStore = this._shopping && this._ui && this._ui.shop_auto_store !== false ? this._storeHere() : null;
     this._card.classList.toggle("shopping", this._shopping);
@@ -3227,8 +3261,9 @@ class SmartListsCard extends HTMLElement {
     // ein Angebot am Artikel zählt auch dann, wenn der Preis nicht eigens mitgeliefert wurde (Angebots-Zeile in der Notiz)
     const sumOf = (list) => list.reduce((a, i) => a + (i.price && i.price.total ? i.price.total : i.offer && i.offer.price != null ? i.offer.price : 0), 0);
     if (this._config.show_prices !== false && d.items.some((i) => i.price || (i.offer && i.offer.price != null))) {
-      // „im Wagen“ = seit dem letzten „Einkauf beendet“ abgehakt
-      const inTrip = done.filter((i) => !d.trip_start || (i.checked_at && i.checked_at >= d.trip_start));
+      // „im Wagen“ = seit dem letzten „Einkauf beendet“ abgehakt (im Einkaufsmodus: seit seinem Beginn)
+      const since = this._tripSince(d);
+      const inTrip = done.filter((i) => !since || (i.checked_at && i.checked_at >= since));
       const openSum = sumOf(openAll), cartSum = sumOf(inTrip);
       out.push(h("div", { class: "sumbar" }, h("span", {}, t.price_sum, " ", h("small", {}, `${t.open} ${fmtMoney(openSum, this._hass.language)}${cartSum ? ` · ${t.in_cart} ${fmtMoney(cartSum, this._hass.language)}` : ""}`)),
         h("b", {}, fmtMoney(openSum + cartSum, this._hass.language)),
@@ -4795,6 +4830,7 @@ class SmartListsCard extends HTMLElement {
       dlg.remove();
       try {
         const r = await this._call("finish_shopping", { reopen });
+        this._endShop();
         if (this._shopping) this._toggleShopping();
         this._toast(reopen ? `✓ ${t.trip_done} · ${r.reopened} ${t.unchecked}` : `✓ ${t.trip_done}`);
         await this._load();

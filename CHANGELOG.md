@@ -3,6 +3,17 @@
 All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [4.1.13] – 2026-12-12
+
+### Fixed
+
+- **Shopping mode counts only this trip:** "x/y in cart" counted every completed item of the list, so a list with
+  200 old completed items showed "213/218 in cart" with only a few items open. It now counts the items checked since
+  shopping mode was switched on (or since the last "Finish shopping", whichever is later) against those plus the open
+  ones – e.g. "2/12 in cart". The progress bar and the "in cart" total follow the same rule. Per list and device:
+  switching shopping mode off and on again (or reloading the page) within 30 minutes continues the same trip, a
+  longer break – say on the way to the next store – starts a new one, and so does "Finish shopping".
+
 ## [4.1.12] – 2026-12-05
 
 ### Changed

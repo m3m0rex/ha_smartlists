@@ -1230,6 +1230,7 @@
       dlg.remove();
       try {
         const r = await this._call("finish_shopping", { reopen });
+        this._endShop();
         if (this._shopping) this._toggleShopping();
         this._toast(reopen ? `✓ ${t.trip_done} · ${r.reopened} ${t.unchecked}` : `✓ ${t.trip_done}`);
         await this._load();

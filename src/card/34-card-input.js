@@ -528,8 +528,9 @@
     // ein Angebot am Artikel zählt auch dann, wenn der Preis nicht eigens mitgeliefert wurde (Angebots-Zeile in der Notiz)
     const sumOf = (list) => list.reduce((a, i) => a + (i.price && i.price.total ? i.price.total : i.offer && i.offer.price != null ? i.offer.price : 0), 0);
     if (this._config.show_prices !== false && d.items.some((i) => i.price || (i.offer && i.offer.price != null))) {
-      // „im Wagen“ = seit dem letzten „Einkauf beendet“ abgehakt
-      const inTrip = done.filter((i) => !d.trip_start || (i.checked_at && i.checked_at >= d.trip_start));
+      // „im Wagen“ = seit dem letzten „Einkauf beendet“ abgehakt (im Einkaufsmodus: seit seinem Beginn)
+      const since = this._tripSince(d);
+      const inTrip = done.filter((i) => !since || (i.checked_at && i.checked_at >= since));
       const openSum = sumOf(openAll), cartSum = sumOf(inTrip);
       out.push(h("div", { class: "sumbar" }, h("span", {}, t.price_sum, " ", h("small", {}, `${t.open} ${fmtMoney(openSum, this._hass.language)}${cartSum ? ` · ${t.in_cart} ${fmtMoney(cartSum, this._hass.language)}` : ""}`)),
         h("b", {}, fmtMoney(openSum + cartSum, this._hass.language)),

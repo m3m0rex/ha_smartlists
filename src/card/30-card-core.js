@@ -15,6 +15,7 @@ class SmartListsCard extends HTMLElement {
     this._sortMode = SORT_MODES.includes(saved) ? saved : this._config.sort;
     this._loadUi();
     this._shopping = !!this._config.start_shopping;
+    if (this._shopping) this._beginShop();
     this._menu = null;
     this._snack = null;
     this._data = null;
@@ -417,6 +418,10 @@ class SmartListsCard extends HTMLElement {
     // Zahl im Kopf und Fortschritt: nur was die Karte zeigt (feste Filter wie filter_store, Filter-Leiste, Markt im Einkaufsmodus)
     const shown = d.items.filter((i) => this._passesFilters(i));
     const open = shown.filter((i) => !i.checked);
+    // im Einkaufsmodus: im Wagen ist nur, was in diesem Einkauf abgehakt wurde – nicht alles, was unter „Erledigt“ liegt
+    if (this._shopping && this._shopSince) this._touchShop();
+    const since = this._tripSince(d);
+    const cart = shown.filter((i) => i.checked && (!since || (i.checked_at && i.checked_at >= since)));
     // Trefferzahl schon hier, der Kopf wird vor der Liste gezeichnet
     this._hitCount = this._searchQuery ? d.items.filter((i) => this._passesFilters(i) && this._matches(i, d)).length : 0;
     fill(this._headEl, 
@@ -440,7 +445,7 @@ class SmartListsCard extends HTMLElement {
         `${this._isOffline() ? "📴 " + t.offline : "⏳"}${this._offQueue().length ? " · " + this._offQueue().length : ""}`) : null,
       !this._config.show_count ? null : h("span", { class: "count" }, this._searchQuery
         ? `${this._hitCount ?? 0} ${t.hits}`
-        : this._shopping ? `${shown.length - open.length}/${shown.length} ${t.in_cart}` : `${open.length} ${t.open}`),
+        : this._shopping ? `${cart.length}/${open.length + cart.length} ${t.in_cart}` : `${open.length} ${t.open}`),
       // Kopfzeile schlank: Suche, Rückgängig (wenn möglich), Einkaufsmodus und ⋯ – der Rest steckt im ⋯-Menü
       this._config.show_search ? iconBtn(this._search != null ? ICON.close : ICON.search, t.search, () => this._toggleSearch()) : null,
       this._undo && this._config.show_undo ? iconBtn(ICON.undo, `${t.undo}: ${this._undo.label}`, () => this._runUndo()) : null,
@@ -452,7 +457,7 @@ class SmartListsCard extends HTMLElement {
         : this._moreItems(d).length ? iconBtn(ICON.dots, t.more, () => { this._moreOpen = !this._moreOpen; this._renderMore(); }, "morebtn") : null
     );
     this._renderMore();
-    const pct = shown.length ? Math.round((100 * (shown.length - open.length)) / shown.length) : 0;
+    const pct = open.length + cart.length ? Math.round((100 * cart.length) / (open.length + cart.length)) : 0;
     fill(this._progressEl, this._shopping ? h("div", { class: "progress", role: "progressbar", "aria-valuenow": String(pct),
       "aria-valuemin": "0", "aria-valuemax": "100" }, h("div", { style: `width:${pct}%` })) : "");
     this._headEl.hidden = !this._config.show_header;

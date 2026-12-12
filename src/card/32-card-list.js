@@ -201,8 +201,37 @@
     this._renderList();
   }
 
+  // Beginn des laufenden Einkaufs (Sekunden, wie checked_at vom Server): „x/y im Wagen“ zählt nur, was seitdem
+  // abgehakt wurde. Je Liste und Gerät gemerkt: war der Einkaufsmodus höchstens 30 min aus (oder die Seite neu
+  // geladen), geht derselbe Einkauf weiter – längere Pause, etwa auf dem Weg zum nächsten Markt, beginnt einen neuen.
+  _beginShop() {
+    const key = `smartlists-shopsince:${this._config.entity}`, now = Math.floor(Date.now() / 1000);
+    let prev = 0, last = 0;
+    try { prev = Number(localStorage.getItem(key)) || 0; last = Number(localStorage.getItem(`${key}:last`)) || 0; } catch (e) { /* */ }
+    this._shopSince = prev && last && now - last < 30 * 60 ? prev : now;
+    try { localStorage.setItem(key, String(this._shopSince)); } catch (e) { /* */ }
+    this._touchShop(true);
+  }
+  // „zuletzt im Einkaufsmodus“ – höchstens einmal je Minute geschrieben
+  _touchShop(force) {
+    const now = Math.floor(Date.now() / 1000);
+    if (!force && this._shopTouched && now - this._shopTouched < 60) return;
+    this._shopTouched = now;
+    try { localStorage.setItem(`smartlists-shopsince:${this._config.entity}:last`, String(now)); } catch (e) { /* */ }
+  }
+  _endShop() {
+    this._shopSince = null;
+    try { localStorage.removeItem(`smartlists-shopsince:${this._config.entity}`); localStorage.removeItem(`smartlists-shopsince:${this._config.entity}:last`); } catch (e) { /* */ }
+  }
+  // Ab wann etwas als „im Wagen“ zählt: im Einkaufsmodus seit seinem Beginn (2 min Spielraum für die Uhr des Geräts),
+  // sonst seit dem letzten „Einkauf beendet“ (null = alles Abgehakte)
+  _tripSince(d) {
+    const since = this._shopping && this._shopSince ? this._shopSince - 120 : 0;
+    return Math.max(since, (d && d.trip_start) || 0) || null;
+  }
   async _toggleShopping() {
     this._shopping = !this._shopping;
+    if (this._shopping) this._beginShop(); else if (this._shopSince) this._touchShop(true);
     if (this._shopping) { this._editing = null; this._closeMenu && this._closeMenu(); }  // offene Bearbeitung beenden
     this._shopStore = this._shopping && this._ui && this._ui.shop_auto_store !== false ? this._storeHere() : null;
     this._card.classList.toggle("shopping", this._shopping);

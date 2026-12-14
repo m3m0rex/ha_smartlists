@@ -19,23 +19,33 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   assigned to the same user, their data is merged, nothing is lost.
 
 ### Changed
-- **The list is much faster.** Only rows that changed are redrawn when you tick an entry, change an amount or the
-  list reloads – on a mid-range phone about eight times faster with 180 entries. Sorting by name is faster too.
 - **The card loads about a third less.** Only your language is loaded (from `smartlists-files/lang/`), not all six.
   English stays built in as a fallback.
 
 ### Fixed
-- **Watch list check reads more stores correctly** (same rules as the SmartDiscounts card 1.4.0):
-  - ALDI, NORMA and EDEKA: empty placeholders and offers at 0.00 € are left out, "valid until" given once for the
-    whole sensor (also without a year) applies to every offer, ALDI Nord's `…_offers_next` counts as next week,
-  - store names "Nahkauf", "ALDI Süd" and "ALDI Nord",
-  - Grocery Deals sensors are left out, as they only copy offers from the store sensors,
-  - offers dated 29.02. without a year no longer cause an error in years that are not leap years.
 - **"The offers card must be reinstalled" although it works.** The hint now also knows a card that was added by hand
   as a dashboard resource (only if its file exists), and still appears for YAML dashboards that use the card
   without it being installed.
+- **Offers dated 29.02. without a year** no longer cause an error in the watch list check in years that are not
+  leap years.
+
+## [4.1.14] – 2026-12-14
+
+### Fixed
+
+- **Watch list check reads more stores correctly** (same rules as the SmartDiscounts card 1.3.47):
+  - ALDI, NORMA and EDEKA: empty placeholders and offers at 0.00 € are left out, "valid until" given once for the
+    whole sensor (also without a year) applies to every offer, ALDI Nord's `…_offers_next` counts as next week,
+  - store names "Nahkauf", "ALDI Süd" and "ALDI Nord",
+  - Grocery Deals sensors are left out, as they only copy offers from the store sensors.
 - **No more "calls hass.async_create_task from a thread" error.** Updating the notes on the integration page ran
-  outside Home Assistant's event loop.
+  outside Home Assistant's event loop; it now runs inside it.
+
+### Changed
+
+- **The list is much faster.** Only rows that changed are redrawn when you tick an entry, change an amount or the
+  list reloads. On a mid-range phone this is about eight times faster with 180 entries.
+- **Faster sorting by name.**
 
 ## [4.1.13] – 2026-12-12
 

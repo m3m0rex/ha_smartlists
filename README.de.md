@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/m3m0rex/ha_smartlists/main/custom_components/smartlists/brand/logo@2x.png" alt="SmartLists" height="96"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/m3m0rex/ha_smartlists/main/docs/images/logo-readme.png" alt="SmartLists" height="96"></p>
 
 # SmartLists – Einkaufslisten für Home Assistant
 

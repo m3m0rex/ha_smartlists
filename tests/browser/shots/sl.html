@@ -1,0 +1,44 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="theme"></style>
+<body><script src="../list-data.js"></script><script>
+const P=new URLSearchParams(location.search), DARK=P.get("dark")==="1";
+document.getElementById("theme").textContent = DARK
+ ? "body{margin:0;padding:14px;background:#111;color:#e1e1e1;font-family:Roboto,'Noto Sans',Arial,sans-serif;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--card-background-color:#1c1c1c;--ha-card-background:#1c1c1c;--divider-color:rgba(225,225,225,.12);--primary-color:#03a9f4;--accent-color:#ff9800;--secondary-background-color:#282828} ha-card{display:block;background:#1c1c1c;border-radius:12px}"
+ : "body{margin:0;padding:14px;background:#f0f2f5;color:#212121;font-family:Roboto,'Noto Sans',Arial,sans-serif;--primary-text-color:#212121;--secondary-text-color:#727272;--card-background-color:#fff;--ha-card-background:#fff;--divider-color:rgba(0,0,0,.12);--primary-color:#03a9f4;--accent-color:#ff9800;--secondary-background-color:#e5e5e5} ha-card{display:block;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}";
+const day=(n)=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+const STORE={REWE:["Frischmarkt","#c62828"],ALDI:["Marktkorb","#1565c0"],LIDL:["Sparladen","#2e7d32"]};
+const st=(k)=>({kind:"store",value:STORE[k][0],prefix:"@",label:STORE[k][0],color:STORE[k][1]});
+const person=(n,c)=>({kind:"person",value:n,prefix:"*",label:n,color:c});
+const tag=(v)=>({kind:"tag",value:v,prefix:"#",label:v});
+let uid=0;
+const mk=(name,o={})=>({name,quantity:o.q??null,unit:o.u??null,pack_count:o.n??null,tags:o.tags||[],text_price:null,imported:false,category:o.cat||"sonstiges",category_source:"pack",
+ price:o.price??null,soft_checked:false,soft_by:null,link_added:false,link_by:null,checked_at:o.checked?Date.now()/1000:null,favorite:!!o.fav,due:o.due||null,remind:!!o.remind,repeat:o.repeat||null,overdue:!!o.overdue,calendar:null,
+ uid:"d"+(uid++),text:name,clean_text:null,note:o.note||"",offer:o.offer||null,checked:!!o.checked,source:null,source_entity:null,foreign:false,permissions:{toggle:true,rename:true,delete:true}});
+const offer=(k,price,until,old)=>({store:STORE[k][0],store_label:STORE[k][0],color:STORE[k][1],price,old_price:old??null,discount:null,valid_from:null,valid_until:day(until),added_at:Date.now()/1000,expired:false,category_text:null,bonus:null});
+DATA.list.name="Familie Einkauf"; DATA.list.own.owner="Anna";
+DATA.list.items=[
+ mk("Griechischer Joghurt",{q:500,u:"g",cat:"kuehlung",tags:[tag("bio")],due:day(-2),overdue:true}),
+ mk("Kartoffeln",{q:2.5,u:"kg",cat:"obst_gemuese",tags:[st("REWE")],offer:offer("REWE",1.99,4,2.79),due:day(0)+"T18:00:00",remind:true,repeat:"weekly",price:{total:1.99,unit_price:1.99,source:"offer"}}),
+ mk("Milch",{q:1,u:"l",n:2,cat:"kuehlung",tags:[st("ALDI")],fav:true}),
+ mk("Bananen",{q:6,cat:"obst_gemuese",tags:[tag("bio")]}),
+ mk("Vollkornbrot",{cat:"backwaren",tags:[person("Max","#7e57c2")],fav:true,note:"geschnitten"}),
+ mk("Burger Buns",{n:2,cat:"backwaren",tags:[st("REWE"),person("Anna","#1e88e5")],price:{total:4.98,unit_price:2.49,source:"manual"}}),
+ mk("Mineralwasser",{q:1.5,u:"l",n:6,cat:"getraenke",tags:[st("LIDL")],offer:offer("LIDL",0.29,3),price:{total:1.74,unit_price:0.29,source:"offer"}}),
+ mk("Spülmittel",{cat:"haushalt"}),
+ mk("Kaffee",{q:500,u:"g",cat:"grundnahrung",checked:true}),
+];
+DATA.config.known_stores=["Frischmarkt","Marktkorb","Sparladen"];
+const statesObj={"todo.demo":{entity_id:"todo.demo",state:"8",last_updated:"r1",attributes:{friendly_name:"Familie Einkauf",supported_features:127}}};
+const reply=(m)=>{ const t=m.type.replace("smartlists/","");
+  if(t==="get_list") return JSON.parse(JSON.stringify(DATA.list)); if(t==="config") return {...DATA.config,setup_needed:false}; if(t==="user_settings") return {defaults:{},settings:{}};
+  if(t==="suggest") return {mode:"frequent",suggestions:["Milch","Butter","Eier","Kaffee"].map(n=>({name:n,text:n,count:5}))}; if(t==="info") return {version:CARD_VERSION};
+  if(t==="users") return {users:[{id:"u",name:"Anna",is_admin:true},{id:"m",name:"Max",is_admin:false}]};
+  if(t==="lists") return {lists:[{entity_id:"todo.demo",name:"Familie Einkauf",type:"own",can_add:true,role:"owner"},{entity_id:"todo.dm",name:"Drogerie",type:"own",can_add:true,role:"owner"}]};
+  if(t==="item_history") return {events:[]};
+  return {}; };
+window.hass={language:P.get("lang")||"de",locale:{language:P.get("lang")||"de"},themes:{darkMode:DARK},config:{components:["todo","smartlists"]},user:{is_admin:true,id:"u",name:"Anna"},states:statesObj,services:{notify:{}},
+ connection:{addEventListener(){},subscribeMessage:()=>Promise.resolve(()=>{}),subscribeEvents:()=>Promise.resolve(()=>{}),connected:true},
+ callWS:(m)=>new Promise((res)=>setTimeout(()=>res(reply(m)),5)),callService:()=>Promise.resolve(),callApi:()=>Promise.resolve({}),auth:{}};
+</script><script src="/smartlists-files/smartlists-card.js"></script><script>
+const c=document.createElement("smartlists-card"); window.card=c; c.setConfig({type:"custom:smartlists-card",entity:"todo.demo",show_prices:true,...JSON.parse(P.get("cfg")||"{}")}); document.body.append(c); c.hass=hass;
+</script></body></html>

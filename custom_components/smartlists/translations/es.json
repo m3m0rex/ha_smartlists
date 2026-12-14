@@ -19,6 +19,10 @@
         "data": {
           "restore": "Restaurar listas y ajustes"
         }
+      },
+      "restore_users": {
+        "title": "¿Quién es quién?",
+        "description": "Esta copia procede de otro Home Assistant. Sus {count} usuarios no existen aquí. Elige quiénes son ahora: listas, permisos, listas de seguimiento y notas volverán a ser suyos. Los nombres iguales vienen preseleccionados."
       }
     },
     "abort": {

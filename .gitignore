@@ -7,3 +7,5 @@ Thumbs.db
 .vscode/
 # wird mit `python mockup/build_mockup.py` erzeugt
 mockup/card-mockup.html
+# Test-Home-Assistant (dev/docker-compose.yml): Daten, Konten und Markt-Einstellungen bleiben lokal
+dev/config/

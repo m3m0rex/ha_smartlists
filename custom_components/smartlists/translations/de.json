@@ -19,6 +19,10 @@
         "data": {
           "restore": "Listen und Einstellungen wiederherstellen"
         }
+      },
+      "restore_users": {
+        "title": "Wer ist wer?",
+        "description": "Diese Sicherung stammt aus einem anderen Home Assistant. Ihre {count} Benutzer gibt es hier nicht. Wähle, wer sie jetzt sind – Listen, Freigaben, Merklisten und Notizen gehören dann wieder ihnen. Gleiche Namen sind vorausgewählt."
       }
     },
     "abort": {

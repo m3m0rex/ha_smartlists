@@ -19,6 +19,10 @@
         "data": {
           "restore": "Przywróć listy i ustawienia"
         }
+      },
+      "restore_users": {
+        "title": "Kto jest kim?",
+        "description": "Ta kopia pochodzi z innego Home Assistant. Jej {count} użytkowników tu nie istnieje. Wybierz, kim są teraz – listy, udostępnienia, obserwowane i notatki znów będą do nich należeć. Te same nazwy są wybrane z góry."
       }
     },
     "abort": {

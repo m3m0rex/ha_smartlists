@@ -19,6 +19,10 @@
         "data": {
           "restore": "Restaurer les listes et les réglages"
         }
+      },
+      "restore_users": {
+        "title": "Qui est qui ?",
+        "description": "Cette sauvegarde vient d’un autre Home Assistant. Ses {count} utilisateurs n’existent pas ici. Choisissez qui ils sont maintenant : listes, partages, produits surveillés et notes leur appartiendront de nouveau. Les noms identiques sont présélectionnés."
       }
     },
     "abort": {

@@ -19,6 +19,10 @@
         "data": {
           "restore": "Restore lists and settings"
         }
+      },
+      "restore_users": {
+        "title": "Who is who?",
+        "description": "This backup comes from another Home Assistant. Its {count} users do not exist here. Choose who they are now – lists, shares, watch lists and notes then belong to them again. The same name is preselected."
       }
     },
     "abort": {

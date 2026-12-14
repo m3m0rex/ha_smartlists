@@ -96,3 +96,25 @@ def test_written_file_matches_and_verifies(tmp_path):
     assert ok and size > 100
     (tmp_path / "kaputt.json").write_text("{", encoding="utf-8")
     assert rb._verify(str(tmp_path / "kaputt.json"), backup) == (0, False)
+
+
+def test_restore_in_another_home_assistant_maps_users():
+    """Sicherung aus einem anderen Home Assistant: dessen Benutzer gibt es hier nicht. Gesucht werden nur Benutzer,
+    die in der Sicherung vorkommen; nach der Zuordnung gehören Listen, Freigaben und Merklisten den neuen Kennungen."""
+    from smartlists import removal_backup as rb
+
+    old_a, old_b, unused = "a" * 32, "b" * 32, "c" * 32
+    new_a, new_b = "1" * 32, "2" * 32
+    backup = {"kind": rb.KIND, "users": {old_a: "Alex", old_b: "Sam", unused: "Gast"},
+              "subentries": [{"subentry_type": "own_lists", "data": {"lists": {"l1": {"title": "Einkauf", "owner": old_a,
+                                                                                         "shares": {old_b: "editor"}}}}}],
+              "stores": {f"smartlists.watch/{old_b}": {"user": old_b, "lists": []}, "smartlists.notes": {"owners": {"todo.n": old_a}}}}
+    missing = rb.referenced_users(backup, {new_a, new_b})
+    assert sorted(name for _, name in missing) == ["Alex", "Sam"]  # „Gast“ kommt nirgends vor
+    assert rb.referenced_users(backup, {old_a, old_b}) == []  # dasselbe System: nichts zuzuordnen
+    out = rb.remap_users(backup, {old_a: new_a, old_b: new_b})
+    lst = out["subentries"][0]["data"]["lists"]["l1"]
+    assert lst["owner"] == new_a and lst["shares"] == {new_b: "editor"}
+    assert out["stores"][f"smartlists.watch/{new_b}"]["user"] == new_b and f"smartlists.watch/{old_b}" not in out["stores"]
+    assert out["stores"]["smartlists.notes"]["owners"] == {"todo.n": new_a}
+    assert backup["subentries"][0]["data"]["lists"]["l1"]["owner"] == old_a  # das Original bleibt unverändert

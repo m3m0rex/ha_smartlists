@@ -12,6 +12,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
     whole sensor (also without a year) applies to every offer, ALDI Nord's `…_offers_next` counts as next week,
   - store names "Nahkauf", "ALDI Süd" and "ALDI Nord",
   - Grocery Deals sensors are left out, as they only copy offers from the store sensors.
+- **Restoring a backup in another Home Assistant.** Users there have new IDs, so restored lists belonged to nobody
+  and watch lists were lost. Setting up SmartLists with such a backup now asks "Who is who?" (same names are
+  preselected) and moves lists, shares, watch lists and notes to the chosen users.
 - **No more "calls hass.async_create_task from a thread" error.** Updating the notes on the integration page ran
   outside Home Assistant's event loop; it now runs inside it.
 

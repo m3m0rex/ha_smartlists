@@ -166,6 +166,45 @@ def subentries_for_restore(backup: dict[str, Any]) -> list[dict[str, Any]]:
     return result
 
 
+def referenced_users(backup: dict[str, Any], known: set[str]) -> list[tuple[str, str]]:
+    """Benutzer der Sicherung, die es in diesem Home Assistant nicht gibt und die in der Sicherung vorkommen
+    (Besitzer, Freigaben, Merklisten, Notizen, Einstellungen). In einem neuen System haben alle Benutzer neue
+    Kennungen – ohne Zuordnung gehörten die Listen niemandem mehr."""
+    users = {str(k): str(v or "") for k, v in (backup.get("users") or {}).items()}
+    rest = {k: v for k, v in backup.items() if k != "users"}
+    text = json.dumps(rest, ensure_ascii=False)
+    return [(uid, name) for uid, name in users.items() if uid and uid not in known and uid in text]
+
+
+def remap_users(backup: dict[str, Any], mapping: dict[str, str]) -> dict[str, Any]:
+    """Kopie der Sicherung, in der alte Benutzer-Kennungen durch neue ersetzt sind – überall, als Wert, als Schlüssel
+    (Freigaben, Merklisten je Benutzer) und im Namen der Speicherdatei (Merklisten: watch/<Kennung>).
+    Kennungen sind 32 Hex-Zeichen und kommen sonst nirgends vor."""
+    mapping = {str(old): str(new) for old, new in mapping.items() if old and new and old != new}
+    if not mapping:
+        return backup
+
+    def walk(value: Any) -> Any:
+        if isinstance(value, str):
+            return mapping.get(value, value)
+        if isinstance(value, list):
+            return [walk(v) for v in value]
+        if isinstance(value, dict):
+            return {walk(k) if isinstance(k, str) else k: walk(v) for k, v in value.items()}
+        return value
+
+    out = walk(backup)
+    stores = {}
+    for key, content in (out.get("stores") or {}).items():
+        for old, new in mapping.items():
+            if old in key:
+                key = key.replace(old, new)
+        stores[key] = content
+    out["stores"] = stores
+    out["users"] = {**(backup.get("users") or {}), **{new: (backup.get("users") or {}).get(old, "") for old, new in mapping.items()}}
+    return out
+
+
 def valid(backup: Any) -> bool:
     return isinstance(backup, dict) and backup.get("kind") == KIND and isinstance(backup.get("subentries"), list)
 

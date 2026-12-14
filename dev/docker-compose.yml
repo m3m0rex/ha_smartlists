@@ -1,0 +1,22 @@
+# Test-Home-Assistant für die Entwicklung: SmartLists direkt aus diesem Ordner, die SmartDiscounts-Karte aus dem
+# Nachbar-Ordner ../ha_smartdiscounts-card (falls vorhanden). Eigene Daten bleiben in dev/config (nicht im Repository).
+#
+#   docker compose -f dev/docker-compose.yml up -d        → http://localhost:8124
+#   docker compose -f dev/docker-compose.yml restart      → nach Änderungen am Python-Teil
+#   docker compose -f dev/docker-compose.yml down         → anhalten (dev/config bleibt)
+#
+# Karte von SmartDiscounts einmal als Ressource eintragen: /local/smartdiscounts/ha_smartdiscounts-card.js (JavaScript-Modul).
+# Änderungen an den Karten: im Browser neu laden (Strg+F5).
+services:
+  homeassistant:
+    container_name: smartlists-dev
+    image: ghcr.io/home-assistant/home-assistant:stable
+    restart: unless-stopped
+    ports:
+      - "8124:8123"
+    environment:
+      TZ: Europe/Berlin
+    volumes:
+      - ./config:/config
+      - ../custom_components/smartlists:/config/custom_components/smartlists
+      - ../../ha_smartdiscounts-card/dist:/config/www/smartdiscounts

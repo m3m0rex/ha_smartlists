@@ -148,20 +148,52 @@ class SmartListsConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             if not user_input.get("restore"):
                 return await self.async_step_user()
-            try:
-                await removal_backup.async_restore_stores(self.hass, backup)
-            except Exception as err:  # noqa: BLE001 – die Listen werden trotzdem angelegt, der Fehler steht unter „Probleme“
-                from . import problems
-
-                problems.report(self.hass, "SL-BACKUP-02", type(err).__name__)
-            return self.async_create_entry(title="SmartLists", data={}, options=dict(backup.get("options") or {}),
-                                          subentries=removal_backup.subentries_for_restore(backup), description="setup",
-                                          description_placeholders={"url": SETUP_URL})
+            # Sicherung aus einem anderen Home Assistant: deren Benutzer gibt es hier nicht – erst zuordnen
+            known = {u.id for u in await self.hass.auth.async_get_users() if not u.system_generated}
+            if removal_backup.referenced_users(backup, known):
+                return await self.async_step_restore_users()
+            return await self._async_finish_restore(backup)
         counts = removal_backup.summary(backup)
         return self.async_show_form(
             step_id="restore", data_schema=vol.Schema({vol.Required("restore", default=True): selector.BooleanSelector()}),
             description_placeholders={"date": str(backup.get("at", ""))[:16].replace("T", " "), "own": str(counts["own"]),
                                       "combined": str(counts["combined"]), "path": self._backup_path})
+
+    async def async_step_restore_users(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Benutzer der Sicherung den Benutzern dieses Home Assistant zuordnen (gleicher Name ist vorausgewählt,
+        sonst wer gerade einrichtet). Danach gehören Listen, Freigaben, Merklisten und Notizen wieder den Richtigen."""
+        backup = self._backup or {}
+        users = [u for u in await self.hass.auth.async_get_users() if not u.system_generated and u.is_active]
+        missing = removal_backup.referenced_users(backup, {u.id for u in users})
+        labels: dict[str, str] = {}
+        for uid, name in missing:
+            label = name or uid[:8]
+            while label in labels.values():
+                label += " "
+            labels[uid] = label
+        if user_input is not None:
+            mapping = {uid: str(user_input.get(label) or "") for uid, label in labels.items()}
+            return await self._async_finish_restore(removal_backup.remap_users(backup, mapping))
+        me = self.context.get("user_id") or (users[0].id if users else "")
+        options = [selector.SelectOptionDict(value=u.id, label=u.name or u.id[:8]) for u in users]
+        fields = {}
+        for uid, name in missing:
+            same = next((u.id for u in users if (u.name or "").casefold() == (name or "").casefold()), None)
+            fields[vol.Required(labels[uid], default=same or me)] = selector.SelectSelector(
+                selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.DROPDOWN))
+        return self.async_show_form(step_id="restore_users", data_schema=vol.Schema(fields),
+                                    description_placeholders={"count": str(len(missing))})
+
+    async def _async_finish_restore(self, backup: dict[str, Any]) -> ConfigFlowResult:
+        try:
+            await removal_backup.async_restore_stores(self.hass, backup)
+        except Exception as err:  # noqa: BLE001 – die Listen werden trotzdem angelegt, der Fehler steht unter „Probleme“
+            from . import problems
+
+            problems.report(self.hass, "SL-BACKUP-02", type(err).__name__)
+        return self.async_create_entry(title="SmartLists", data={}, options=dict(backup.get("options") or {}),
+                                      subentries=removal_backup.subentries_for_restore(backup), description="setup",
+                                      description_placeholders={"url": SETUP_URL})
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Einrichtungs-Assistent: optional gleich eine kombinierte Liste anlegen.

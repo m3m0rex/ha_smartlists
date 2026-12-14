@@ -19,6 +19,10 @@
         "data": {
           "restore": "Ripristina liste e impostazioni"
         }
+      },
+      "restore_users": {
+        "title": "Chi è chi?",
+        "description": "Questo backup proviene da un altro Home Assistant. I suoi {count} utenti qui non esistono. Scegli chi sono ora: liste, condivisioni, prodotti seguiti e note torneranno a loro. I nomi uguali sono preselezionati."
       }
     },
     "abort": {

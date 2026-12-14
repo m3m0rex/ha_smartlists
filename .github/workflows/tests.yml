@@ -17,3 +17,17 @@ jobs:
       - run: python -m pytest -q tests
       - name: Karte – Syntax
         run: node --check custom_components/smartlists/www/smartlists-card.js
+      - name: Karte – gebaute Datei passt zu src/
+        run: python scripts/build_card.py && git diff --exit-code custom_components/smartlists/www/smartlists-card.js
+
+  # Die Karte in einem echten Browser: zufällige Änderungen müssen genauso aussehen wie frisch gezeichnet
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/fuzz.js

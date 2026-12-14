@@ -78,6 +78,21 @@ function slLoadLang(code) {
 // gleich beim Laden der Datei die wahrscheinliche Sprache holen – meist ist sie da, bevor die erste Karte zeichnet
 try { slLoadLang(localStorage.getItem("smartlists-ui-lang") || String((document.documentElement && document.documentElement.lang) || navigator.language || "en").slice(0, 2)); } catch (e) { /* */ }
 function slTexts(code) { slLoadLang(code); return TEXTS[code] || TEXTS.en; }
+// Karten und Editoren, die neu zeichnen, wenn eine Sprache ankommt – nur schwach gehalten (WeakRef), damit eine
+// entfernte Karte nicht über das Ereignis im Speicher bleibt
+const SL_LANG_USERS = new Set();
+function slOnLang(obj) {
+  if (obj._langRef) return;
+  obj._langRef = typeof WeakRef === "function" ? new WeakRef(obj) : { deref: () => obj };
+  SL_LANG_USERS.add(obj._langRef);
+}
+window.addEventListener("smartlists-lang", () => {
+  for (const ref of [...SL_LANG_USERS]) {
+    const o = ref.deref();
+    if (!o) { SL_LANG_USERS.delete(ref); continue; }
+    try { o._onLang(); } catch (e) { console.warn("SmartLists:", e); }
+  }
+});
 function slLang(hass) {
   try { const v = localStorage.getItem("smartlists-ui-lang"); if (v && SL_LANGS.includes(v)) return v; } catch (e) { /* */ }
   const l = ((hass && hass.language) || "en").slice(0, 2);

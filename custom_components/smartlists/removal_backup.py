@@ -179,7 +179,11 @@ def referenced_users(backup: dict[str, Any], known: set[str]) -> list[tuple[str,
 def remap_users(backup: dict[str, Any], mapping: dict[str, str]) -> dict[str, Any]:
     """Kopie der Sicherung, in der alte Benutzer-Kennungen durch neue ersetzt sind – überall, als Wert, als Schlüssel
     (Freigaben, Merklisten je Benutzer) und im Namen der Speicherdatei (Merklisten: watch/<Kennung>).
-    Kennungen sind 32 Hex-Zeichen und kommen sonst nirgends vor."""
+    Kennungen sind 32 Hex-Zeichen und kommen sonst nirgends vor.
+
+    Werden zwei alte Benutzer demselben neuen zugeordnet (z. B. drei Benutzer in einem Home Assistant mit einem),
+    gehen ihre Daten nicht verloren: was unter beiden Kennungen lag, wird zusammengeführt (Listen hintereinander ohne
+    Doppelte, Einstellungen: zuerst die des ersten)."""
     mapping = {str(old): str(new) for old, new in mapping.items() if old and new and old != new}
     if not mapping:
         return backup
@@ -190,19 +194,47 @@ def remap_users(backup: dict[str, Any], mapping: dict[str, str]) -> dict[str, An
         if isinstance(value, list):
             return [walk(v) for v in value]
         if isinstance(value, dict):
-            return {walk(k) if isinstance(k, str) else k: walk(v) for k, v in value.items()}
+            out: dict[Any, Any] = {}
+            for k, v in value.items():
+                k2, v2 = walk(k) if isinstance(k, str) else k, walk(v)
+                out[k2] = merge(out[k2], v2) if k2 in out else v2
+            return out
         return value
 
     out = walk(backup)
-    stores = {}
+    stores: dict[str, Any] = {}
     for key, content in (out.get("stores") or {}).items():
         for old, new in mapping.items():
             if old in key:
                 key = key.replace(old, new)
-        stores[key] = content
+        stores[key] = merge(stores[key], content) if key in stores else content
     out["stores"] = stores
     out["users"] = {**(backup.get("users") or {}), **{new: (backup.get("users") or {}).get(old, "") for old, new in mapping.items()}}
     return out
+
+
+def _dedupe(items: list[Any]) -> list[Any]:
+    seen: set[str] = set()
+    out = []
+    for item in items:
+        mark = json.dumps(item, sort_keys=True, ensure_ascii=False, default=str)
+        if mark not in seen:
+            seen.add(mark)
+            out.append(item)
+    return out
+
+
+def merge(first: Any, second: Any) -> Any:
+    """Zwei Stände zusammenführen (gleicher Benutzer nach der Zuordnung): Wörterbücher Schlüssel für Schlüssel,
+    Listen hintereinander ohne Doppelte, sonst gilt der erste."""
+    if isinstance(first, dict) and isinstance(second, dict):
+        out = dict(first)
+        for k, v in second.items():
+            out[k] = merge(out[k], v) if k in out else v
+        return out
+    if isinstance(first, list) and isinstance(second, list):
+        return _dedupe([*first, *second])
+    return first
 
 
 def valid(backup: Any) -> bool:

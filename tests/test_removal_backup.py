@@ -118,3 +118,26 @@ def test_restore_in_another_home_assistant_maps_users():
     assert out["stores"][f"smartlists.watch/{new_b}"]["user"] == new_b and f"smartlists.watch/{old_b}" not in out["stores"]
     assert out["stores"]["smartlists.notes"]["owners"] == {"todo.n": new_a}
     assert backup["subentries"][0]["data"]["lists"]["l1"]["owner"] == old_a  # das Original bleibt unverändert
+
+
+def test_two_old_users_on_one_new_user_keep_their_data():
+    """Drei Benutzer in einem Home Assistant mit einem: zwei alte auf denselben neuen – Merklisten, Freigaben und
+    Einstellungen beider bleiben erhalten (zusammengeführt), nichts wird überschrieben."""
+    from smartlists import removal_backup as rb
+
+    old_a, old_b, new = "a" * 32, "b" * 32, "1" * 32
+    backup = {"kind": rb.KIND, "users": {old_a: "Alex", old_b: "Sam"},
+              "subentries": [{"subentry_type": "own_lists", "data": {"lists": {
+                  "l1": {"owner": old_a, "shares": {old_b: "editor"}}, "l2": {"owner": old_b, "shares": {}}}}}],
+              "stores": {f"smartlists.watch/{old_a}": {"data": {"names": ["Kaffee"], "notify": True}},
+                         f"smartlists.watch/{old_b}": {"data": {"names": ["Butter", "Kaffee"], "notify": False}},
+                         "smartlists.learning": {"users": {old_a: {"sort": "alpha"}, old_b: {"sort": "category", "compact": True}},
+                                                 "prices": [1.99, 1.99]}}}
+    out = rb.remap_users(backup, {old_a: new, old_b: new})
+    watch = out["stores"][f"smartlists.watch/{new}"]["data"]
+    assert watch["names"] == ["Kaffee", "Butter"] and watch["notify"] is True
+    assert len([k for k in out["stores"] if k.startswith("smartlists.watch/")]) == 1
+    assert out["stores"]["smartlists.learning"]["users"] == {new: {"sort": "alpha", "compact": True}}
+    assert out["stores"]["smartlists.learning"]["prices"] == [1.99, 1.99]  # nur Zusammengeführtes wird entdoppelt
+    lists = out["subentries"][0]["data"]["lists"]
+    assert lists["l1"]["owner"] == new and lists["l2"]["owner"] == new and lists["l1"]["shares"] == {new: "editor"}

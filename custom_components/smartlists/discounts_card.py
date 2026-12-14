@@ -7,6 +7,7 @@ HACS installiert ist. Gesucht wird nur in Dateien dieses Home Assistant; nach au
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from homeassistant.core import HomeAssistant
@@ -21,10 +22,15 @@ ISSUE_ID = "discounts_card_missing"
 _FOLDER = "ha_smartdiscounts-card"
 
 
+# Adresse einer Dashboard-Ressource mit der Karte, z. B. /local/karten/ha_smartdiscounts-card.js?v=3 oder
+# /hacsfiles/ha_smartdiscounts-card/ha_smartdiscounts-card.js – nicht die Verwendung "custom:smartdiscounts-card"
+_RESOURCE = re.compile(r"""(https?://[^\s"'<>]+?|/[^\s"'<>]*?)smartdiscounts[^\s"'<>]*?\.js""", re.IGNORECASE)
+
+
 def _installed(config_dir: str) -> bool:
     """HACS legt Dashboard-Karten unter www/community/<Repository>/ ab. Wer die Karte von Hand eingebunden hat
-    (eigene Dashboard-Ressource, z.B. /local/…/ha_smartdiscounts-card.js), hat sie auch – sonst erschiene der
-    Hinweis, obwohl die Karte läuft."""
+    (eigene Dashboard-Ressource, z. B. /local/…/ha_smartdiscounts-card.js), hat sie auch – sonst erschiene der
+    Hinweis, obwohl die Karte läuft. Gezählt wird nur eine Ressource, deren Datei es gibt (oder eine fremde Adresse)."""
     root = Path(config_dir)
     folder = root / "www" / "community" / _FOLDER
     try:
@@ -34,10 +40,19 @@ def _installed(config_dir: str) -> bool:
         pass
     for path in (root / ".storage" / "lovelace_resources", root / "ui-lovelace.yaml", root / "configuration.yaml"):
         try:
-            if path.is_file() and path.stat().st_size < 5_000_000 and "smartdiscounts" in path.read_text(encoding="utf-8", errors="ignore").lower():
-                return True
+            if not path.is_file() or path.stat().st_size > 5_000_000:
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
+        for match in _RESOURCE.finditer(text):
+            url = match.group(0)
+            if url.lower().startswith(("http://", "https://")):
+                return True
+            local = url.split("?", 1)[0]
+            for prefix, base in (("/local/", root / "www"), ("/hacsfiles/", root / "www" / "community")):
+                if local.startswith(prefix) and (base / local[len(prefix):]).is_file():
+                    return True
     return False
 
 

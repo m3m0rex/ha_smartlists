@@ -234,6 +234,21 @@ function slLoadLang(code) {
 // gleich beim Laden der Datei die wahrscheinliche Sprache holen – meist ist sie da, bevor die erste Karte zeichnet
 try { slLoadLang(localStorage.getItem("smartlists-ui-lang") || String((document.documentElement && document.documentElement.lang) || navigator.language || "en").slice(0, 2)); } catch (e) { /* */ }
 function slTexts(code) { slLoadLang(code); return TEXTS[code] || TEXTS.en; }
+// Karten und Editoren, die neu zeichnen, wenn eine Sprache ankommt – nur schwach gehalten (WeakRef), damit eine
+// entfernte Karte nicht über das Ereignis im Speicher bleibt
+const SL_LANG_USERS = new Set();
+function slOnLang(obj) {
+  if (obj._langRef) return;
+  obj._langRef = typeof WeakRef === "function" ? new WeakRef(obj) : { deref: () => obj };
+  SL_LANG_USERS.add(obj._langRef);
+}
+window.addEventListener("smartlists-lang", () => {
+  for (const ref of [...SL_LANG_USERS]) {
+    const o = ref.deref();
+    if (!o) { SL_LANG_USERS.delete(ref); continue; }
+    try { o._onLang(); } catch (e) { console.warn("SmartLists:", e); }
+  }
+});
 function slLang(hass) {
   try { const v = localStorage.getItem("smartlists-ui-lang"); if (v && SL_LANGS.includes(v)) return v; } catch (e) { /* */ }
   const l = ((hass && hass.language) || "en").slice(0, 2);
@@ -1528,18 +1543,18 @@ const LIST_DIALOG_STYLE = `
 `;
 
 class SmartListsCard extends HTMLElement {
+  // Sprache nachgeladen: Grundgerüst neu bauen – Eingabefeld, Kopf, gemerkte Zeilen und offene Einstellungen tragen sonst
+  // noch die Texte von vorher (z. B. den englischen Platzhalter). Der Entwurf im Eingabefeld bleibt (_draft).
+  _onLang() {
+    if (!this._hass || !this._config || !this.isConnected) return;
+    if (this._error && this._error === TEXTS.en.stale_card) this._error = this._t.stale_card;
+    this._skeletonVersion = null; this._addAllowed = undefined; this._rowCache = null; this._itemsEl = null; this._doneEl = null;
+    this._render();
+    if (this._showSettings) this._renderSettings();
+  }
   setConfig(config) {
     // Sprache nachgeladen (www/lang/): mit den richtigen Texten neu zeichnen
-    if (!this._langHook) {
-      this._langHook = () => {
-        if (!this._hass || !this._config || !this.isConnected) return;
-        // Grundgerüst neu bauen: Eingabefeld, Kopf und gemerkte Zeilen tragen sonst noch die Texte von vorher
-        // (z. B. den englischen Platzhalter, bis die eigene Sprache geladen ist). Der Entwurf im Eingabefeld bleibt (_draft).
-        this._skeletonVersion = null; this._addAllowed = undefined; this._rowCache = null; this._itemsEl = null; this._doneEl = null;
-        this._render();
-      };
-      window.addEventListener("smartlists-lang", this._langHook);
-    }
+    slOnLang(this);  // Sprache nachgeladen (www/lang/): mit den richtigen Texten neu zeichnen – _onLang
     const many = Array.isArray(config && config.entities) ? config.entities.filter(Boolean) : [];
     if (!config || (!config.entity && !many.length && config.view !== "mealplan")) throw new Error("Please set 'entity' (one list) or 'entities' (several).");
     if (many.length && !config.entity) return this._setupMulti(config, many);
@@ -6207,9 +6222,10 @@ class SmartListsCard extends HTMLElement {
 
 /* Visueller Editor für den Dashboard-Karten-Dialog */
 class SmartListsCardEditor extends HTMLElement {
+  _onLang() { if (this._form) this._form.schema = this._schema(); }
   setConfig(config) {
     this._config = config; this._build();
-    if (!this._langHook) { this._langHook = () => { if (this._form) this._form.schema = this._schema(); }; window.addEventListener("smartlists-lang", this._langHook); }
+    slOnLang(this);
   }
   set hass(hass) {
     const relabel = this._form && this._hass && hass && this._hass.language !== hass.language;

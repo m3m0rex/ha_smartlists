@@ -1,8 +1,9 @@
 /* Visueller Editor für den Dashboard-Karten-Dialog */
 class SmartListsCardEditor extends HTMLElement {
+  _onLang() { if (this._form) this._form.schema = this._schema(); }
   setConfig(config) {
     this._config = config; this._build();
-    if (!this._langHook) { this._langHook = () => { if (this._form) this._form.schema = this._schema(); }; window.addEventListener("smartlists-lang", this._langHook); }
+    slOnLang(this);
   }
   set hass(hass) {
     const relabel = this._form && this._hass && hass && this._hass.language !== hass.language;

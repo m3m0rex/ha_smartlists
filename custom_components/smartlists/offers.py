@@ -197,7 +197,10 @@ def iso_day(value: Any) -> str | None:
     except ValueError:
         return None
     if not m[3] and (today - found).days > 183:
-        found = date(year + 1, month, day)
+        try:
+            found = date(year + 1, month, day)
+        except ValueError:  # 29.02. ohne Jahr, nächstes Jahr ist kein Schaltjahr
+            return None
     return found.isoformat()
 
 

@@ -60,8 +60,17 @@ def test_hint_only_when_used_and_missing(tmp_path):
     deleted.clear()
     res = tmp_path / ".storage" / "lovelace_resources"
     res.write_text('{"data":{"items":[{"url":"/local/karten/ha_smartdiscounts-card.js?v=1","type":"module"}]}}', encoding="utf-8")
+    assert asyncio.run(dc.async_check(hass(["Kaffee"])))["installed"] is False  # Ressource ohne Datei zählt nicht
+    (tmp_path / "www" / "karten").mkdir(parents=True)
+    (tmp_path / "www" / "karten" / "ha_smartdiscounts-card.js").write_text("//", encoding="utf-8")
+    created.clear()
+    deleted.clear()
     assert asyncio.run(dc.async_check(hass(["Kaffee"]))) == {"installed": True, "wanted": True}
     assert not created and deleted == [dc.ISSUE_ID]
+    # YAML-Dashboard: die Verwendung der Karte ist keine Installation
+    (tmp_path / "www" / "karten" / "ha_smartdiscounts-card.js").unlink()
+    (tmp_path / "ui-lovelace.yaml").write_text("views:\n  - cards:\n      - type: custom:smartdiscounts-card\n", encoding="utf-8")
+    assert asyncio.run(dc.async_check(hass([]))) == {"installed": False, "wanted": True}
     res.write_text('{"data":{"items":[]}}', encoding="utf-8")
     # über HACS installiert → Hinweis verschwindet
     created.clear()

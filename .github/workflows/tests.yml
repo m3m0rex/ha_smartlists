@@ -18,7 +18,7 @@ jobs:
       - name: Karte – Syntax
         run: node --check custom_components/smartlists/www/smartlists-card.js
       - name: Karte – gebaute Datei passt zu src/
-        run: python scripts/build_card.py && git diff --exit-code custom_components/smartlists/www/smartlists-card.js
+        run: python scripts/build_card.py --check
 
   # Die Karte in einem echten Browser: zufällige Änderungen müssen genauso aussehen wie frisch gezeichnet
   browser:

@@ -7,8 +7,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 ## [4.1.17] – 2026-12-14
 
 ### Fixed
+- **Restore: two people on one.** When two users of the backup were assigned to the same user here, the watch list
+  and settings of one of them were lost. Their data is now merged.
+- **"The offers card must be reinstalled" with YAML dashboards.** Since 4.1.16 the hint could no longer appear when
+  the card was used in a YAML dashboard. Now only a dashboard resource whose file exists counts as installed.
+- **Offers dated 29.02. without a year** no longer cause an error in years that are not leap years.
 - **English hint in the input field.** Since 4.1.15 the card loads your language a moment after it starts; the input
-  field kept the English example ("e.g. 2 kg apples") until the page was reloaded.
+  field kept the English example ("e.g. 2 kg apples") until the page was reloaded; the same for open settings and the
+  scan button.
 
 ## [4.1.16] – 2026-12-14
 

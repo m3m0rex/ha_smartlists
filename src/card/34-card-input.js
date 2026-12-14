@@ -434,8 +434,10 @@
     this._deals = this._config.show_offer_hints !== false && window.SmartDiscounts && d.type !== "notes" ? window.SmartDiscounts.offers(this._hass) : NO_DEALS;
     // Gezeichnete Zeilen merken (_rowK): wiederverwendet, solange sich der Eintrag nicht ändert. Alles, wovon das
     // Aussehen einer Zeile sonst abhängt, leert den Speicher.
-    const deps = [this._config, this._ui, this._cfg, !!this._shopping, this._t, this._deals, JSON.stringify([d.categories, d.permissions, d.type]), !!this._noCats,
-      this._hass.language, slToday(), this._searchQuery || "", this._search || ""];
+    // Einstellungen als Text vergleichen, nicht als Objekt: die Karte ändert sie auch an Ort und Stelle (Preise je Liste
+    // an/aus, Vorgaben für Notizen), und das Aussehen (SL_LOOK) teilen sich alle Karten der Seite
+    const deps = [JSON.stringify(this._config), JSON.stringify(this._ui || null), this._cfg, JSON.stringify(SL_LOOK), !!this._shopping, this._t, this._deals,
+      JSON.stringify([d.categories, d.permissions, d.type]), !!this._noCats, !!this._plain, this._hass.language, slToday(), this._searchQuery || "", this._search || ""];
     if (!this._rowCache || this._rowCache.deps.length !== deps.length || this._rowCache.deps.some((x, i) => x !== deps[i])) this._rowCache = { deps, map: new Map() };
     this._rowCache.used = new Set();
     // 4.0: abgelaufene Angebote an Artikeln – Hinweis mit „Entfernen“ (oder „Später“: bis zum nächsten Laden der Seite)

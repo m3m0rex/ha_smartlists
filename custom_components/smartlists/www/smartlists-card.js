@@ -46,7 +46,7 @@ const ICON = {
 };
 
 // Wird beim Release mit manifest.json hochgezählt; weicht sie von der Integration ab, ist die Karte im Browser-Cache veraltet
-const CARD_VERSION = "4.1.16";
+const CARD_VERSION = "4.1.17";
 // Fehlgeschlagene Server-Aufrufe, die die Oberfläche nicht aufhalten sollen: wenigstens in der Browser-Konsole zeigen
 const slWarn = (what, err) => { try { console.warn(`SmartLists: ${what} failed –`, (err && err.message) || err); } catch (e) { /* */ } };
 const SORT_MODES = ["category", "alpha", "added", "list"];
@@ -1530,7 +1530,16 @@ const LIST_DIALOG_STYLE = `
 class SmartListsCard extends HTMLElement {
   setConfig(config) {
     // Sprache nachgeladen (www/lang/): mit den richtigen Texten neu zeichnen
-    if (!this._langHook) { this._langHook = () => { if (this._hass && this._config && this.isConnected) this._render(); }; window.addEventListener("smartlists-lang", this._langHook); }
+    if (!this._langHook) {
+      this._langHook = () => {
+        if (!this._hass || !this._config || !this.isConnected) return;
+        // Grundgerüst neu bauen: Eingabefeld, Kopf und gemerkte Zeilen tragen sonst noch die Texte von vorher
+        // (z. B. den englischen Platzhalter, bis die eigene Sprache geladen ist). Der Entwurf im Eingabefeld bleibt (_draft).
+        this._skeletonVersion = null; this._addAllowed = undefined; this._rowCache = null; this._itemsEl = null; this._doneEl = null;
+        this._render();
+      };
+      window.addEventListener("smartlists-lang", this._langHook);
+    }
     const many = Array.isArray(config && config.entities) ? config.entities.filter(Boolean) : [];
     if (!config || (!config.entity && !many.length && config.view !== "mealplan")) throw new Error("Please set 'entity' (one list) or 'entities' (several).");
     if (many.length && !config.entity) return this._setupMulti(config, many);

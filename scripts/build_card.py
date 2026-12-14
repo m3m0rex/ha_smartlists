@@ -48,9 +48,20 @@ def languages(folder: Path) -> dict[str, dict[str, str]]:
     return out
 
 
+LANG_DIR = WWW / "lang"
+
+
 def texts_js(folder: Path) -> str:
-    rows = [f"  {json.dumps(code)}: {json.dumps(texts, ensure_ascii=False)}," for code, texts in languages(folder).items()]
-    return "const TEXTS = {\n" + "\n".join(rows) + "\n};"
+    """In der Karte steckt nur Englisch (Ersatz, falls eine Sprache nicht geladen werden kann); jede Sprache liegt als
+    eigene Datei in www/lang/ und wird beim Start nachgeladen – so lädt niemand die fünf Sprachen, die er nicht braucht."""
+    langs = languages(folder)
+    return ("const TEXTS = {\n  \"en\": " + json.dumps(langs["en"], ensure_ascii=False) + ",\n};\n"
+            + "const SL_LANG_FILES = " + json.dumps(list(langs)) + ";  // je Sprache www/lang/<code>.json")
+
+
+def lang_files(folder: Path) -> dict[Path, str]:
+    return {LANG_DIR / f"{code}.json": json.dumps(texts, ensure_ascii=False, separators=(",", ":")) + "\n"
+            for code, texts in languages(folder).items()}
 
 
 def build(name: str = "card") -> str:
@@ -69,11 +80,16 @@ def main() -> int:
     stale = []
     for name, (parts_dir, _, target) in CARDS.items():
         text = build(name)
+        langs = lang_files(CARDS[name][1])
         if "--check" in sys.argv:
             if not target.exists() or target.read_text(encoding="utf-8") != text:
                 stale.append(target.name)
+            stale += [p.name for p, body in langs.items() if not p.exists() or p.read_text(encoding="utf-8") != body]
             continue
         target.write_text(text, encoding="utf-8", newline="\n")
+        LANG_DIR.mkdir(exist_ok=True)
+        for p, body in langs.items():
+            p.write_text(body, encoding="utf-8", newline="\n")
         print(f"{target.relative_to(ROOT)}: {len(text.splitlines())} Zeilen aus {len(list(parts_dir.glob('*.js')))} Teilen")
     if "--check" in sys.argv:
         if stale:

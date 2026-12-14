@@ -62,7 +62,22 @@ function offLoad(key, fallback) { try { const v = localStorage.getItem(key); ret
 function offSave(key, value) { try { if (value == null || (Array.isArray(value) && !value.length)) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* voll */ } }
 
 /* Sprache der SmartLists-Oberfläche: eigene Wahl (Für mich → Sprache, auf dem Gerät gemerkt) oder die von Home Assistant */
-const SL_LANGS = Object.keys(TEXTS);  // jede Sprachdatei in src/lang/card/ ist wählbar
+const SL_LANGS = SL_LANG_FILES;  // jede Sprachdatei in src/lang/card/ ist wählbar
+// Sprachen werden nachgeladen (www/lang/<code>.json, siehe scripts/build_card.py): die Karte bringt nur Englisch mit.
+// Ist eine Sprache da, zeichnen sich alle SmartLists-Karten und die Seite neu (Ereignis „smartlists-lang“).
+const SL_LANG_WAIT = {};
+function slLoadLang(code) {
+  if (!code || TEXTS[code] || !SL_LANGS.includes(code)) return;
+  if (SL_LANG_WAIT[code]) return;
+  SL_LANG_WAIT[code] = fetch(`/smartlists-files/lang/${code}.json?v=${CARD_VERSION}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((texts) => { if (texts) { TEXTS[code] = texts; window.dispatchEvent(new CustomEvent("smartlists-lang", { detail: code })); } })
+    .catch(() => { /* bleibt Englisch */ })
+    .finally(() => { if (!TEXTS[code]) setTimeout(() => { delete SL_LANG_WAIT[code]; }, 30000); });  // später noch einmal versuchen
+}
+// gleich beim Laden der Datei die wahrscheinliche Sprache holen – meist ist sie da, bevor die erste Karte zeichnet
+try { slLoadLang(localStorage.getItem("smartlists-ui-lang") || String((document.documentElement && document.documentElement.lang) || navigator.language || "en").slice(0, 2)); } catch (e) { /* */ }
+function slTexts(code) { slLoadLang(code); return TEXTS[code] || TEXTS.en; }
 function slLang(hass) {
   try { const v = localStorage.getItem("smartlists-ui-lang"); if (v && SL_LANGS.includes(v)) return v; } catch (e) { /* */ }
   const l = ((hass && hass.language) || "en").slice(0, 2);

@@ -1,13 +1,16 @@
 /* Visueller Editor für den Dashboard-Karten-Dialog */
 class SmartListsCardEditor extends HTMLElement {
-  setConfig(config) { this._config = config; this._build(); }
+  setConfig(config) {
+    this._config = config; this._build();
+    if (!this._langHook) { this._langHook = () => { if (this._form) this._form.schema = this._schema(); }; window.addEventListener("smartlists-lang", this._langHook); }
+  }
   set hass(hass) {
     const relabel = this._form && this._hass && hass && this._hass.language !== hass.language;
     this._hass = hass;
     if (this._form) { this._form.hass = hass; if (relabel) this._form.schema = this._schema(); }
   }
   get _lang() { return slLang(this._hass); }
-  get _t() { return TEXTS[this._lang] || TEXTS.en; }
+  get _t() { return slTexts(this._lang); }
 
   // Einfach: nur das Wichtigste. Erweitert: alle Abschnitte. Merkt sich die Wahl im Browser.
   get _advanced() { try { return localStorage.getItem("smartlists-editor-advanced") === "1"; } catch (e) { return false; } }

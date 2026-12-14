@@ -3,6 +3,13 @@
 All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
+
+## [4.1.15] – 2026-12-14
+
+### Changed
+- **The card loads about a third less.** Only your language is loaded now (from `smartlists-files/lang/`), not all
+  six. English stays built in as a fallback.
+
 ## [4.1.14] – 2026-12-14
 
 ### Fixed

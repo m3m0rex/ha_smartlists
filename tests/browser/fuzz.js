@@ -4,11 +4,26 @@
 //   npm i playwright && node tests/browser/fuzz.js        (CHROME=/pfad/zu/chrome wählt einen vorhandenen Browser)
 const { chromium } = require("playwright");
 const path = require("path");
+const http = require("http");
+const fs = require("fs");
 let failed = 0;
-(async()=>{ const b=await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ["--no-sandbox"] });
+// kleiner Webserver: Seite und Karte wie in Home Assistant, /smartlists-files/ = www/ der Integration (Sprachdateien)
+const ROOT = path.join(__dirname, "..", "..");
+const server = http.createServer((req, res) => {
+  const u = decodeURIComponent(req.url.split("?")[0]);
+  const file = u.startsWith("/smartlists-files/") ? path.join(ROOT, "custom_components/smartlists/www", u.slice(18)) : path.join(ROOT, u);
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { "content-type": file.endsWith(".js") ? "text/javascript" : file.endsWith(".json") ? "application/json" : "text/html; charset=utf-8" });
+  fs.createReadStream(file).pipe(res);
+});
+(async()=>{ await new Promise((r) => server.listen(0, "127.0.0.1", r)); const base = `http://127.0.0.1:${server.address().port}/tests/browser/list.html`;
+ const b=await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ["--no-sandbox"] });
  for (const q of ["", "?mode=combined", '?cfg={"sort":"alpha","show_completed":true}', '?mode=combined&cfg={"sort":"list","show_source":true}']) {
  const p=await b.newPage({viewport:{width:400,height:850}}); let err=0; p.on("pageerror",e=>{err++;console.log("PAGEERR",e.message.slice(0,250))});
- await p.goto("file://" + path.join(__dirname, "list.html") + q); await p.waitForTimeout(1500);
+ await p.goto(base + q); await p.waitForTimeout(1500);
+ // Sprache wird nachgeladen (www/lang/de.json): danach muss die Karte Deutsch zeigen
+ const lang = await p.evaluate(() => ({ de: !!TEXTS.de, title: window.card._t.w_title, shown: window.card._t === TEXTS.de }));
+ if (!lang.de || !lang.shown || lang.title !== "SmartLists einrichten") { failed++; console.log("SPRACHE nicht geladen", JSON.stringify(lang)); }
  const r=await p.evaluate(async()=>{ const c=window.card; const wait=(ms)=>new Promise(r=>setTimeout(r,ms)); let seed=7; const rnd=(n)=>{ seed=(seed*1103515245+12345)&0x7fffffff; return seed%n; };
   const snap=()=>[...c._listEl.querySelectorAll(".row,.group-title,.done-head,.sumbar")].map(e=>e.className.replace(/\s+/g," ").trim()+"§"+e.textContent.replace(/\s+/g," ")).join("\n");
   const cmp=()=>{ const inc=snap(); const keep=[c._rowCache,c._itemsEl,c._doneEl]; c._rowCache=null; c._itemsEl=null; c._doneEl=null; c._renderList(); const full=snap(); [c._rowCache,c._itemsEl,c._doneEl]=keep; c._renderList(); const back=snap();

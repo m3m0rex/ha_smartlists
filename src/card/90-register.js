@@ -30,8 +30,13 @@ if (_slResult !== "vorhanden" || !(window.customCards || []).some((c) => c.type 
     window.customCards.push({
       type: "smartlists-card",
       name: "SmartLists",
-      description: (TEXTS[String((document.documentElement && document.documentElement.lang) || navigator.language || "en").slice(0, 2)] || TEXTS.en).card_desc,
+      description: slTexts(String((document.documentElement && document.documentElement.lang) || navigator.language || "en").slice(0, 2)).card_desc,
       preview: false,
+    });
+    // Beschreibung in der Kartenauswahl nachziehen, sobald die Sprache geladen ist
+    window.addEventListener("smartlists-lang", () => {
+      const c = window.customCards.find((x) => x.type === "smartlists-card");
+      if (c) c.description = slTexts(String((document.documentElement && document.documentElement.lang) || navigator.language || "en").slice(0, 2)).card_desc;
     });
   }
 }

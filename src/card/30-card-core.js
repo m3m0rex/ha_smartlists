@@ -1,5 +1,7 @@
 class SmartListsCard extends HTMLElement {
   setConfig(config) {
+    // Sprache nachgeladen (www/lang/): mit den richtigen Texten neu zeichnen
+    if (!this._langHook) { this._langHook = () => { if (this._hass && this._config && this.isConnected) this._render(); }; window.addEventListener("smartlists-lang", this._langHook); }
     const many = Array.isArray(config && config.entities) ? config.entities.filter(Boolean) : [];
     if (!config || (!config.entity && !many.length && config.view !== "mealplan")) throw new Error("Please set 'entity' (one list) or 'entities' (several).");
     if (many.length && !config.entity) return this._setupMulti(config, many);
@@ -68,7 +70,7 @@ class SmartListsCard extends HTMLElement {
   }
 
   get _lang() { return slLang(this._hass); }
-  get _t() { return TEXTS[this._lang] || TEXTS.en; }
+  get _t() { return slTexts(this._lang); }
   get _isAdmin() { return !this._hass.user || this._hass.user.is_admin; }
   _call(type, extra = {}, withEntity = true) {
     const queueable = withEntity && OFFLINE_TYPES.has(type);

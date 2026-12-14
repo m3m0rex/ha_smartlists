@@ -107,6 +107,8 @@ class SmartListsPanel extends HTMLElement {
     this._headKeep = {};
     // Einstellungen (z.B. Notizen ein/aus) ändern, welche Listen erscheinen
     window.addEventListener("smartlists-lists-changed", () => { this._visibleKey = null; this._render(); });
+    // Sprache nachgeladen: neu zeichnen
+    window.addEventListener("smartlists-lang", () => { if (this._hass) this._render(); });
   }
   set hass(hass) {
     this._hass = hass;
@@ -140,7 +142,7 @@ class SmartListsPanel extends HTMLElement {
     this._hass.callWS({ type: "smartlists/app_lists" }).then((r) => { this._appLists = r.lists.filter((l) => !l.connected); this._render(); })
       .catch(() => { this._appLists = []; });
   }
-  get _t() { return TEXTS[slLang(this._hass)] || TEXTS.en; }
+  get _t() { return slTexts(slLang(this._hass)); }
   async _newList() {
     const t = this._t;
     const name = await slDialog(this.shadowRoot, { title: t.new_list, text: t.new_list_help, input: true, placeholder: t.new_list_placeholder, ok: t.create, cancel: t.cancel });

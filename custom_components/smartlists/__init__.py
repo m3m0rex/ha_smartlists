@@ -92,6 +92,8 @@ async def _async_register_card(hass: HomeAssistant) -> None:
 
     try:
         await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(path), True),
+                                                     # Sprachen der Karte, nachgeladen je nach Sprache (scripts/build_card.py)
+                                                     StaticPathConfig(CARD_URL.rsplit("/", 1)[0] + "/lang", str(path.parent / "lang"), True),
                                                      # Symbole für „Als App auf dem Startbildschirm“ (pwa.py)
                                                      StaticPathConfig(BRAND_URL, str(Path(__file__).parent / "brand"), True)])
     except RuntimeError:

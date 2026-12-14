@@ -232,6 +232,9 @@ def collect(hass: HomeAssistant, custom: list[dict[str, Any]] | None = None) -> 
     states = {s.entity_id: s for s in hass.states.async_all("sensor")}
     for entity_id, state in states.items():
         src = own.get(entity_id, {})
+        # Grocery Deals sammelt nur Kopien aus den Markt-Sensoren (je Suchbegriff ein Sensor) – das wären doppelte Angebote
+        if not src and entity_id.startswith("sensor.grocery_deals_"):
+            continue
         rows = _get(state.attributes, src["attribute"]) if src.get("attribute") else next(
             (state.attributes[a] for a in LIST_ATTRS if isinstance(state.attributes.get(a), list)), None)
         if not isinstance(rows, list) or not rows:

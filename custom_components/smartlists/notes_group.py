@@ -16,7 +16,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import ATTR_FRIENDLY_NAME
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN, SUBENTRY_NOTES
 
@@ -114,6 +114,9 @@ def async_setup(hass: HomeAssistant, entry: ConfigEntry):
         except Exception:  # noqa: BLE001 – nur die Anzeige auf der Seite der Integration
             _LOGGER.warning("SmartLists: Notizen auf der Seite der Integration nicht aktualisiert", exc_info=True)
 
+    # @callback: läuft dann in der Ereignisschleife. Ohne lief es (Signal/Start-Ereignis) in einem Thread, und
+    # async_create_task von dort meldet Home Assistant als Fehler („calls hass.async_create_task from a thread“).
+    @callback
     def _later(*_: Any) -> None:
         hass.async_create_task(_sync())
 

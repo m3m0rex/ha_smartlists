@@ -22,12 +22,23 @@ _FOLDER = "ha_smartdiscounts-card"
 
 
 def _installed(config_dir: str) -> bool:
-    """HACS legt Dashboard-Karten unter www/community/<Repository>/ ab."""
-    folder = Path(config_dir) / "www" / "community" / _FOLDER
+    """HACS legt Dashboard-Karten unter www/community/<Repository>/ ab. Wer die Karte von Hand eingebunden hat
+    (eigene Dashboard-Ressource, z.B. /local/…/ha_smartdiscounts-card.js), hat sie auch – sonst erschiene der
+    Hinweis, obwohl die Karte läuft."""
+    root = Path(config_dir)
+    folder = root / "www" / "community" / _FOLDER
     try:
-        return folder.is_dir() and any(folder.glob("*.js"))
+        if folder.is_dir() and any(folder.glob("*.js")):
+            return True
     except OSError:
-        return False
+        pass
+    for path in (root / ".storage" / "lovelace_resources", root / "ui-lovelace.yaml", root / "configuration.yaml"):
+        try:
+            if path.is_file() and path.stat().st_size < 5_000_000 and "smartdiscounts" in path.read_text(encoding="utf-8", errors="ignore").lower():
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def _on_a_dashboard(config_dir: str) -> bool:

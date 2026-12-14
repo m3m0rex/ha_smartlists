@@ -55,6 +55,14 @@ def test_hint_only_when_used_and_missing(tmp_path):
     (tmp_path / ".storage").mkdir()
     (tmp_path / ".storage" / "lovelace.dashboard_einkauf").write_text('{"cards":[{"type":"custom:smartdiscounts-card"}]}', encoding="utf-8")
     assert asyncio.run(dc.async_check(hass([])))["wanted"] is True and len(created) == 1
+    # von Hand als Dashboard-Ressource eingebunden → kein Hinweis
+    created.clear()
+    deleted.clear()
+    res = tmp_path / ".storage" / "lovelace_resources"
+    res.write_text('{"data":{"items":[{"url":"/local/karten/ha_smartdiscounts-card.js?v=1","type":"module"}]}}', encoding="utf-8")
+    assert asyncio.run(dc.async_check(hass(["Kaffee"]))) == {"installed": True, "wanted": True}
+    assert not created and deleted == [dc.ISSUE_ID]
+    res.write_text('{"data":{"items":[]}}', encoding="utf-8")
     # über HACS installiert → Hinweis verschwindet
     created.clear()
     deleted.clear()

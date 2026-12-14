@@ -4,6 +4,12 @@ All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [4.1.16] – 2026-12-14
+
+### Fixed
+- **"The offers card must be reinstalled" although it works.** The hint now also knows a card that was added by hand
+  as a dashboard resource instead of through HACS.
+
 ## [4.1.15] – 2026-12-14
 
 ### Changed

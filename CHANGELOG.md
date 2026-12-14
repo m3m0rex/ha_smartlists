@@ -7,23 +7,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ### Fixed
 
-- **Offers from ALDI, NORMA and EDEKA (FaserF integrations) in the watch list check.** Empty placeholders and offers
-  at 0.00 € are no longer counted, "valid until" given once for the whole sensor (also without a year, "19.12.") is
-  used, and ALDI Nord's sensor `…_offers_next` counts as next week's preview instead of this week's offers.
-  Same rules as the SmartDiscounts card 1.3.47.
-- **Store names**: Nahkauf markets (from the REWE integration) are called "Nahkauf", ALDI SÜD "ALDI Süd", ALDI NORD "ALDI Nord".
-- **Sensors of Grocery Deals are left out** of the offer check: they only copy offers from the store sensors.
-- **No more "calls hass.async_create_task from a thread" error at start.** Updating the notes on the integration
-  page ran outside Home Assistant's event loop when the lists changed; it now runs inside it.
+- **Watch list check reads more stores correctly** (same rules as the SmartDiscounts card 1.3.47):
+  - ALDI, NORMA and EDEKA: empty placeholders and offers at 0.00 € are left out, "valid until" given once for the
+    whole sensor (also without a year) applies to every offer, ALDI Nord's `…_offers_next` counts as next week,
+  - store names "Nahkauf", "ALDI Süd" and "ALDI Nord",
+  - Grocery Deals sensors are left out, as they only copy offers from the store sensors.
+- **No more "calls hass.async_create_task from a thread" error.** Updating the notes on the integration page ran
+  outside Home Assistant's event loop; it now runs inside it.
 
 ### Changed
 
-- **The list redraws only what changed.** Ticking an entry, changing an amount or a reload rebuilt every row –
-  about 4,300 elements with 180 entries. Rows and section headings are now kept and reused; an entry that did not
-  change keeps its row. Measured in Chrome with the processor slowed down six times (roughly a mid-range phone):
-  redrawing the list 540 → 60 ms, ticking an entry 455 → 160 ms.
-- **Sorting by name is faster**: one comparer per language instead of a locale comparison with options for every
-  pair.
+- **The list is much faster.** Only rows that changed are redrawn when you tick an entry, change an amount or the
+  list reloads. On a mid-range phone this is about eight times faster with 180 entries.
+- **Faster sorting by name.**
 
 ## [4.1.13] – 2026-12-12
 

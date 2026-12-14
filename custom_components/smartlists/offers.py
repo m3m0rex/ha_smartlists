@@ -50,7 +50,9 @@ def unit_label(text: Any) -> str | None:
     unit = "l" if unit.startswith("l") else "Stk" if unit.startswith("st") else unit
     value = float(m.group(2).replace(",", "."))
     return f"{value:.2f}".replace(".", ",") + f" €/{unit}"
-STORES = (("rewe", "REWE"), ("edeka", "EDEKA"), ("lidl", "Lidl"), ("aldi", "ALDI"), ("norma", "Norma"), ("penny", "Penny"),
+# Reihenfolge zählt: der erste passende Name gewinnt (nahkauf vor rewe – der REWE-Sensor heißt „rewe_nahkauf_…“) – wie in der Karte
+STORES = (("nahkauf", "Nahkauf"), ("rewe", "REWE"), ("edeka", "EDEKA"), ("lidl", "Lidl"), ("aldi_sued", "ALDI Süd"), ("aldi_sud", "ALDI Süd"),
+          ("aldi_nord", "ALDI Nord"), ("aldi", "ALDI"), ("norma", "Norma"), ("penny", "Penny"),
           ("kaufland", "Kaufland"), ("netto", "Netto"), ("rossmann", "Rossmann"), ("globus", "Globus"))
 WATCH_INTERVAL = timedelta(minutes=30)
 MAX_WATCH = 60

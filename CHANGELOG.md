@@ -11,6 +11,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
   at 0.00 € are no longer counted, "valid until" given once for the whole sensor (also without a year, "19.12.") is
   used, and ALDI Nord's sensor `…_offers_next` counts as next week's preview instead of this week's offers.
   Same rules as the SmartDiscounts card 1.3.47.
+- **Store names**: Nahkauf markets (from the REWE integration) are called "Nahkauf", ALDI SÜD "ALDI Süd", ALDI NORD "ALDI Nord".
 - **Sensors of Grocery Deals are left out** of the offer check: they only copy offers from the store sensors.
 - **No more "calls hass.async_create_task from a thread" error at start.** Updating the notes on the integration
   page ran outside Home Assistant's event loop when the lists changed; it now runs inside it.

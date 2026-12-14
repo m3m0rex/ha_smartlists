@@ -46,7 +46,7 @@ const ICON = {
 };
 
 // Wird beim Release mit manifest.json hochgezählt; weicht sie von der Integration ab, ist die Karte im Browser-Cache veraltet
-const CARD_VERSION = "4.1.13";
+const CARD_VERSION = "4.1.14";
 // Fehlgeschlagene Server-Aufrufe, die die Oberfläche nicht aufhalten sollen: wenigstens in der Browser-Konsole zeigen
 const slWarn = (what, err) => { try { console.warn(`SmartLists: ${what} failed –`, (err && err.message) || err); } catch (e) { /* */ } };
 const SORT_MODES = ["category", "alpha", "added", "list"];
@@ -92,6 +92,7 @@ const PRESETS = {
   readonly:  { values: { show_add: false, show_frequent: false, show_stepper: false, show_import: false, show_settings: false, show_undo: false, show_shopping: false } },
   tile:      { values: { view: "mini", density: "compact", show_frequent: false, show_import: false } },
 };
+const NO_DEALS = [];  // ein und dasselbe leere Feld – sonst sähe jedes Zeichnen „andere Angebote“ und verwürfe die gemerkten Zeilen
 const MENU_ACTIONS = ["rename", "move", "copy", "category", "delete"];
 // Vorlage für eigene Keyword-Packs (Kategorie-IDs siehe CATEGORY_DEFS; "products" ist optional)
 const PACK_TEMPLATE = {

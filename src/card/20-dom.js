@@ -25,6 +25,17 @@ function svg(path, size = 20, cls) {
   return s;
 }
 // Wie el.replaceChildren(), aber null/false/"" werden übersprungen statt als Text "null" zu erscheinen
+// Wie fill, lässt aber stehen, was schon an seinem Platz steht: gleiche Knoten bleiben, neue kommen an ihre Stelle,
+// überzählige fallen weg. So kostet ein Abhaken nur die eine Zeile statt der ganzen Liste.
+function syncKids(el, ...children) {
+  const kids = children.flat(Infinity).filter((c) => c != null && c !== false && c !== "");
+  if (kids.some((k) => typeof k === "string")) return fill(el, ...kids);
+  // erst weg, was nicht mehr gebraucht wird – sonst würde ein bleibender Knoten verschoben (= neu berechnet)
+  const want = new Set(kids);
+  for (let n = el.firstChild; n;) { const next = n.nextSibling; if (!want.has(n)) el.removeChild(n); n = next; }
+  for (let i = 0; i < kids.length; i++) { const cur = el.childNodes[i]; if (cur !== kids[i]) el.insertBefore(kids[i], cur || null); }
+  return el;
+}
 function fill(el, ...children) {
   el.replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false && c !== ""));
   return el;

@@ -36,8 +36,10 @@
    * Auf eine andere SmartLists-Karte/Liste ziehen = verschieben (Strg/Alt = kopieren). Innerhalb der
    * Liste auf einen Artikel ziehen = davor einsortieren (nur bei Sortierung „Hinzugefügt“ und Listen,
    * die das können). Auf Touch-Geräten geht Verschieben über langes Drücken → Menü. */
-  _bindDrag(row, it, d) {
+  _bindDrag(row, it, d0) {
     if (this._config.drag_drop === false || this._shopping) return;
+    // die Zeile kann einen neueren Stand der Liste überleben (_rowK) – deshalb immer den aktuellen nehmen
+    const self = this, d = { get items() { return (self._data || d0).items; }, get type() { return (self._data || d0).type; }, get permissions() { return (self._data || d0).permissions; } };
     row.setAttribute("draggable", "true");
     row.addEventListener("dragstart", (e) => {
       SL_DRAG = { entity: this._config.entity, uid: it.uid, name: it.name, canRemove: !!it.permissions.delete };

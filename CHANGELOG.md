@@ -3,6 +3,17 @@
 All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [4.1.14] – 2026-12-14
+
+### Changed
+
+- **The list redraws only what changed.** Ticking an entry, changing an amount or a reload rebuilt every row –
+  about 4,300 elements with 180 entries. Rows and section headings are now kept and reused; an entry that did not
+  change keeps its row. Measured in Chrome with the processor slowed down six times (roughly a mid-range phone):
+  redrawing the list 540 → 60 ms, ticking an entry 455 → 160 ms.
+- **Sorting by name is faster**: one comparer per language instead of a locale comparison with options for every
+  pair.
+
 ## [4.1.13] – 2026-12-12
 
 ### Fixed

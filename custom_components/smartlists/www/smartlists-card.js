@@ -46,7 +46,7 @@ const ICON = {
 };
 
 // Wird beim Release mit manifest.json hochgezählt; weicht sie von der Integration ab, ist die Karte im Browser-Cache veraltet
-const CARD_VERSION = "4.1.13";
+const CARD_VERSION = "4.1.14";
 // Fehlgeschlagene Server-Aufrufe, die die Oberfläche nicht aufhalten sollen: wenigstens in der Browser-Konsole zeigen
 const slWarn = (what, err) => { try { console.warn(`SmartLists: ${what} failed –`, (err && err.message) || err); } catch (e) { /* */ } };
 const SORT_MODES = ["category", "alpha", "added", "list"];
@@ -92,6 +92,7 @@ const PRESETS = {
   readonly:  { values: { show_add: false, show_frequent: false, show_stepper: false, show_import: false, show_settings: false, show_undo: false, show_shopping: false } },
   tile:      { values: { view: "mini", density: "compact", show_frequent: false, show_import: false } },
 };
+const NO_DEALS = [];  // ein und dasselbe leere Feld – sonst sähe jedes Zeichnen „andere Angebote“ und verwürfe die gemerkten Zeilen
 const MENU_ACTIONS = ["rename", "move", "copy", "category", "delete"];
 // Vorlage für eigene Keyword-Packs (Kategorie-IDs siehe CATEGORY_DEFS; "products" ist optional)
 const PACK_TEMPLATE = {
@@ -754,6 +755,17 @@ function svg(path, size = 20, cls) {
   return s;
 }
 // Wie el.replaceChildren(), aber null/false/"" werden übersprungen statt als Text "null" zu erscheinen
+// Wie fill, lässt aber stehen, was schon an seinem Platz steht: gleiche Knoten bleiben, neue kommen an ihre Stelle,
+// überzählige fallen weg. So kostet ein Abhaken nur die eine Zeile statt der ganzen Liste.
+function syncKids(el, ...children) {
+  const kids = children.flat(Infinity).filter((c) => c != null && c !== false && c !== "");
+  if (kids.some((k) => typeof k === "string")) return fill(el, ...kids);
+  // erst weg, was nicht mehr gebraucht wird – sonst würde ein bleibender Knoten verschoben (= neu berechnet)
+  const want = new Set(kids);
+  for (let n = el.firstChild; n;) { const next = n.nextSibling; if (!want.has(n)) el.removeChild(n); n = next; }
+  for (let i = 0; i < kids.length; i++) { const cur = el.childNodes[i]; if (cur !== kids[i]) el.insertBefore(kids[i], cur || null); }
+  return el;
+}
 function fill(el, ...children) {
   el.replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false && c !== ""));
   return el;
@@ -1780,6 +1792,12 @@ class SmartListsCard extends HTMLElement {
         for (const [k, v] of Object.entries(NOTES_DEFAULTS)) if (!(k in (this._rawConfig || {}))) this._config[k] = v;
         this._sortMode = this._config.sort;
       }
+      // Einträge, die sich nicht geändert haben, behalten ihr Objekt: ihre gezeichneten Zeilen bleiben damit gültig
+      // (_rowK) und die Liste muss nach dem Laden nur die geänderten Zeilen neu aufbauen
+      if (this._data && Array.isArray(this._data.items) && this._data.entity_id === data.entity_id) {
+        const prev = new Map(this._data.items.map((i) => [i.uid, i]));
+        data.items = data.items.map((i) => { const o = prev.get(i.uid); return o && JSON.stringify(o) === JSON.stringify(i) ? o : i; });
+      }
       this._data = data;
       if (!this._isOffline() && !this._offQueue().length) offSave(offSnapKey(this._config.entity), data);  // für den Laden ohne Netz
       // Darstellung dieser Liste (für alle Geräte gemerkt): gilt, solange die Karte bzw. dieses Gerät nichts anderes festlegt
@@ -2140,8 +2158,10 @@ class SmartListsCard extends HTMLElement {
    * Auf eine andere SmartLists-Karte/Liste ziehen = verschieben (Strg/Alt = kopieren). Innerhalb der
    * Liste auf einen Artikel ziehen = davor einsortieren (nur bei Sortierung „Hinzugefügt“ und Listen,
    * die das können). Auf Touch-Geräten geht Verschieben über langes Drücken → Menü. */
-  _bindDrag(row, it, d) {
+  _bindDrag(row, it, d0) {
     if (this._config.drag_drop === false || this._shopping) return;
+    // die Zeile kann einen neueren Stand der Liste überleben (_rowK) – deshalb immer den aktuellen nehmen
+    const self = this, d = { get items() { return (self._data || d0).items; }, get type() { return (self._data || d0).type; }, get permissions() { return (self._data || d0).permissions; } };
     row.setAttribute("draggable", "true");
     row.addEventListener("dragstart", (e) => {
       SL_DRAG = { entity: this._config.entity, uid: it.uid, name: it.name, canRemove: !!it.permissions.delete };
@@ -3164,7 +3184,13 @@ class SmartListsCard extends HTMLElement {
     const out = [];
     if (this._sel) out.push(this._selBar(d, visible));
     // Angebote aus den Angebots-Sensoren (für den 🏷️-Hinweis an passenden Artikeln) – einmal je Zeichnen
-    this._deals = this._config.show_offer_hints !== false && window.SmartDiscounts && d.type !== "notes" ? window.SmartDiscounts.offers(this._hass) : [];
+    this._deals = this._config.show_offer_hints !== false && window.SmartDiscounts && d.type !== "notes" ? window.SmartDiscounts.offers(this._hass) : NO_DEALS;
+    // Gezeichnete Zeilen merken (_rowK): wiederverwendet, solange sich der Eintrag nicht ändert. Alles, wovon das
+    // Aussehen einer Zeile sonst abhängt, leert den Speicher.
+    const deps = [this._config, this._ui, this._cfg, !!this._shopping, this._t, this._deals, JSON.stringify([d.categories, d.permissions, d.type]), !!this._noCats,
+      this._hass.language, slToday(), this._searchQuery || "", this._search || ""];
+    if (!this._rowCache || this._rowCache.deps.length !== deps.length || this._rowCache.deps.some((x, i) => x !== deps[i])) this._rowCache = { deps, map: new Map() };
+    this._rowCache.used = new Set();
     // 4.0: abgelaufene Angebote an Artikeln – Hinweis mit „Entfernen“ (oder „Später“: bis zum nächsten Laden der Seite)
     const expired = d.items.filter((i) => !i.checked && i.offer && i.offer.expired);
     if (expired.length && d.permissions.rename && !this._expiredLater) {
@@ -3190,7 +3216,11 @@ class SmartListsCard extends HTMLElement {
     }
     const mode = this._noCats && this._sortMode === "category" ? "added" : this._sortMode;
     const favFirst = (a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0);
-    const byName = (a, b) => favFirst(a, b) || a.name.localeCompare(b.name, this._hass.language || "de", { sensitivity: "base", numeric: true });
+    // ein Vergleicher je Sprache statt localeCompare mit Optionen bei jedem Vergleich – das war beim Sortieren das Teuerste
+    const lang = this._hass.language || "de";
+    if (!this._collator || this._collatorLang !== lang) { this._collatorLang = lang; try { this._collator = new Intl.Collator(lang, { sensitivity: "base", numeric: true }); } catch (e) { this._collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true }); } }
+    const coll = this._collator;
+    const byName = (a, b) => favFirst(a, b) || coll.compare(a.name, b.name);
     if (open.some((i) => i.favorite)) open = [...open].sort(favFirst);  // stabil: innerhalb bleibt die Reihenfolge
     const rows = [];
     let emoji = false;
@@ -3202,7 +3232,7 @@ class SmartListsCard extends HTMLElement {
       const flat = !(mode === "category" && this._config.show_category_titles !== false) && !(mode === "list" && d.type === "combined");
       urgent.sort((a, b) => a.due.localeCompare(b.due));
       rows.push(h("div", { class: "group-title full bar duehead" }, h("span", { class: "gt" }, "⏰ " + t.due_head), h("small", {}, String(urgent.length))),
-        urgent.map((i) => this._row(i, d, flat)));
+        urgent.map((i) => this._rowK(i, d, flat)));
     }
     const grouped = (keyOf, groupsInOrder, labelOf, colorOf = () => null) => {
       const groups = new Map();
@@ -3216,10 +3246,12 @@ class SmartListsCard extends HTMLElement {
         const color = colorOf(k);
         // 4.0: Abschnitt einklappbar (je Liste auf diesem Gerät gemerkt); bei der Suche immer offen
         const key = `${mode}:${k}`, closed = !searching && this._collapsed().has(key);
-        rows.push(h("button", { type: "button", class: `group-title full bar ${closed ? "closed" : ""}`, style: color ? `--cc:${color}` : null, "aria-expanded": String(!closed),
+        // auch die Überschrift bleibt stehen, solange sich an ihr nichts ändert – sonst rechnet das gemeinsame Raster alle Zeilen neu
+        const label = labelOf(k);
+        rows.push(this._keepNode(`g|${key}`, `${closed}|${items.length}|${label}|${color || ""}`, () => h("button", { type: "button", class: `group-title full bar ${closed ? "closed" : ""}`, style: color ? `--cc:${color}` : null, "aria-expanded": String(!closed),
           title: closed ? t.expand : t.collapse, onclick: () => this._toggleCollapsed(key) },
-          h("span", { class: "gt" }, labelOf(k)), h("small", {}, String(items.length)), h("span", { class: "grow" }), svg(ICON.chevron, 18, "chev")),
-          closed ? null : items.map((i) => this._row(i, d, false)));
+          h("span", { class: "gt" }, label), h("small", {}, String(items.length)), h("span", { class: "grow" }), svg(ICON.chevron, 18, "chev"))),
+          closed ? null : items.map((i) => this._rowK(i, d, false)));
       });
     };
     if (searching && !visible.length) {
@@ -3234,7 +3266,7 @@ class SmartListsCard extends HTMLElement {
       // nach Kategorie, aber ohne Überschriften: eine Liste mit Kategorie-Symbol vorne
       const order = this._catOrder(d);
       emoji = true;
-      rows.push([...open].sort((a, b) => (order.indexOf(a.category) - order.indexOf(b.category)) || byName(a, b)).map((i) => this._row(i, d, true)));
+      rows.push([...open].sort((a, b) => (order.indexOf(a.category) - order.indexOf(b.category)) || byName(a, b)).map((i) => this._rowK(i, d, true)));
     } else if (mode === "category") {
       // wie in der App: Gruppen in fester Markt-Reihenfolge, innerhalb A–Z (im Einkaufsmodus: Gänge des Marktes)
       const order = this._catOrder(d);
@@ -3246,7 +3278,7 @@ class SmartListsCard extends HTMLElement {
     } else {
       const items = mode === "alpha" ? [...open].sort(byName) : open;
       emoji = true;
-      rows.push(items.map((i) => this._row(i, d, true)));
+      rows.push(items.map((i) => this._rowK(i, d, true)));
     }
     if (this._config.view === "tiles" && openAll.length) {
       open = openAll;
@@ -3256,7 +3288,12 @@ class SmartListsCard extends HTMLElement {
         : mode === "alpha" ? [...open].sort(byName) : open;
       out.splice(0, out.length, ...out.filter((x) => x.className === "nohits" || x.className === "empty"));
       out.push(h("div", { class: "tiles" }, tiles.map((i) => this._tile(i, d))));
-    } else if (rows.length) out.push(h("div", { class: `items ${emoji ? "emoji" : ""}` }, rows));
+    } else if (rows.length) {
+      // bleibender Rahmen: nur geänderte Zeilen werden ersetzt
+      const el = this._itemsEl || (this._itemsEl = h("div", {}));
+      el.className = `items ${emoji ? "emoji" : ""}`;
+      out.push(syncKids(el, rows));
+    }
     // Summe, sobald Preise bekannt sind: offen und (im Einkaufsmodus) im Wagen
     // ein Angebot am Artikel zählt auch dann, wenn der Preis nicht eigens mitgeliefert wurde (Angebots-Zeile in der Notiz)
     const sumOf = (list) => list.reduce((a, i) => a + (i.price && i.price.total ? i.price.total : i.offer && i.offer.price != null ? i.offer.price : 0), 0);
@@ -3285,12 +3322,34 @@ class SmartListsCard extends HTMLElement {
         }) : null,
         d.permissions.delete && !searching && this._config.show_clear_done !== false ? iconBtn(ICON.sweep, t.clear, (e) => { e.stopPropagation(); this._deleteItems(done, `${done.length} ${t.removed}`); }) : null));
       const doneSorted = mode === "added" ? done : [...done].sort(byName);
-      if (!collapsed) out.push(h("div", { class: "items emoji" }, doneSorted.map((i) => this._row(i, d, true))));
+      if (!collapsed) out.push(syncKids(this._doneEl || (this._doneEl = h("div", { class: "items emoji" })), doneSorted.map((i) => this._rowK(i, d, true))));
     }
-    fill(this._listEl, ...out);
+    syncKids(this._listEl, ...out);
+    // Zeilen gelöschter Einträge nicht aufheben
+    for (const k of [...this._rowCache.map.keys()]) if (!this._rowCache.used.has(k)) this._rowCache.map.delete(k);
     if (this._menu) this._renderMenu();
   }
 
+  // beliebiger Knoten aus dem Speicher der Zeilen (Abschnitts-Überschriften): neu nur, wenn sich seine Signatur ändert
+  _keepNode(key, sig, build) {
+    const c = this._rowCache;
+    if (!c || c.used.has(key)) return build();
+    c.used.add(key);
+    let e = c.map.get(key);
+    if (!e || e.sig !== sig) { e = { sig, node: build() }; c.map.set(key, e); }
+    return e.node;
+  }
+  // Zeile aus dem Speicher, wenn derselbe Eintrag unverändert ist (gleiches Objekt, gleicher Inhalt, gleiche Darstellung)
+  _rowK(it, d, showEmoji) {
+    const c = this._rowCache;
+    // nicht merken: Mehrfachauswahl, die Zeile in Bearbeitung, derselbe Eintrag ein zweites Mal im selben Zeichnen
+    if (!c || this._sel || this._editing === it.uid || c.used.has(it.uid)) return this._row(it, d, showEmoji);
+    c.used.add(it.uid);
+    const sig = `${showEmoji ? 1 : 0}|${JSON.stringify(it)}`;
+    let e = c.map.get(it.uid);
+    if (!e || e.it !== it || e.sig !== sig) { e = { it, sig, node: this._row(it, d, showEmoji) }; c.map.set(it.uid, e); }
+    return e.node;
+  }
   _row(it, d, showEmoji) {
     if (this._noCats) showEmoji = false;
     if (this._sel) return this._selRow(it, d, showEmoji);

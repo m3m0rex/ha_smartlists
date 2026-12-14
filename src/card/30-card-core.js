@@ -274,6 +274,12 @@ class SmartListsCard extends HTMLElement {
         for (const [k, v] of Object.entries(NOTES_DEFAULTS)) if (!(k in (this._rawConfig || {}))) this._config[k] = v;
         this._sortMode = this._config.sort;
       }
+      // Einträge, die sich nicht geändert haben, behalten ihr Objekt: ihre gezeichneten Zeilen bleiben damit gültig
+      // (_rowK) und die Liste muss nach dem Laden nur die geänderten Zeilen neu aufbauen
+      if (this._data && Array.isArray(this._data.items) && this._data.entity_id === data.entity_id) {
+        const prev = new Map(this._data.items.map((i) => [i.uid, i]));
+        data.items = data.items.map((i) => { const o = prev.get(i.uid); return o && JSON.stringify(o) === JSON.stringify(i) ? o : i; });
+      }
       this._data = data;
       if (!this._isOffline() && !this._offQueue().length) offSave(offSnapKey(this._config.entity), data);  // für den Laden ohne Netz
       // Darstellung dieser Liste (für alle Geräte gemerkt): gilt, solange die Karte bzw. dieses Gerät nichts anderes festlegt

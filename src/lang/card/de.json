@@ -1022,5 +1022,19 @@
   "app_sc_3": "Neue Verknüpfung anlegen, die Adresse als Ziel einfügen und „Zum Startbildschirm hinzufügen“ antippen.",
   "app_sc_copy": "Adresse kopieren",
   "app_sc_open": "App-Einstellungen öffnen",
-  "m_more": "Weitere Aktionen …"
+  "m_more": "Weitere Aktionen …",
+  "m_qty": "Menge ändern",
+  "ml_normal": "Normal",
+  "ml_shop": "Einkaufsmodus",
+  "ml_press": "Langes Drücken öffnet",
+  "ml_r_menu": "das Menü",
+  "ml_r_delete": "sofort löschen (mit Rückgängig)",
+  "ml_r_off": "nichts",
+  "ml_help": "Was im Menü steht und in welcher Reihenfolge – mit ↑ ↓ verschieben.",
+  "ml_top": "oben",
+  "ml_more": "unter „Weitere“",
+  "ml_off": "aus",
+  "ml_end": "ganz unten",
+  "ml_up": "nach oben",
+  "ml_down": "nach unten"
 }

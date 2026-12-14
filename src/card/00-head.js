@@ -46,7 +46,7 @@ const ICON = {
 };
 
 // Wird beim Release mit manifest.json hochgezählt; weicht sie von der Integration ab, ist die Karte im Browser-Cache veraltet
-const CARD_VERSION = "4.1.17";
+const CARD_VERSION = "4.2.0";
 // Fehlgeschlagene Server-Aufrufe, die die Oberfläche nicht aufhalten sollen: wenigstens in der Browser-Konsole zeigen
 const slWarn = (what, err) => { try { console.warn(`SmartLists: ${what} failed –`, (err && err.message) || err); } catch (e) { /* */ } };
 const SORT_MODES = ["category", "alpha", "added", "list"];
@@ -94,6 +94,28 @@ const PRESETS = {
 };
 const NO_DEALS = [];  // ein und dasselbe leere Feld – sonst sähe jedes Zeichnen „andere Angebote“ und verwürfe die gemerkten Zeilen
 const MENU_ACTIONS = ["rename", "move", "copy", "category", "delete"];
+// Menü beim langen Drücken: welche Einträge, in welcher Reihenfolge, oben / unter „Weitere Aktionen“ / aus.
+// Getrennt für die normale Ansicht und den Einkaufsmodus (Für mich → Bedienung). „Löschen“ steht immer ganz unten.
+const MENU_ITEMS = ["rename", "category", "fav", "watch", "due", "qty", "move", "copy", "copy_text", "history", "delete"];
+const MENU_LAYOUT = [["rename", "top"], ["category", "top"], ["fav", "top"], ["watch", "top"], ["due", "top"], ["qty", "off"],
+  ["move", "more"], ["copy", "more"], ["copy_text", "more"], ["history", "more"], ["delete", "end"]];
+const SHOP_MENU_LAYOUT = [["qty", "top"], ["category", "top"], ["watch", "top"], ["rename", "more"], ["move", "more"],
+  ["fav", "off"], ["due", "off"], ["copy", "off"], ["copy_text", "off"], ["history", "off"], ["delete", "end"]];
+// gespeichertes Menü lesen: fehlende Einträge (neu in einer späteren Version) hinten anhängen, Unbekanntes weglassen.
+// Ohne eigenes Menü gilt die alte Einstellung „Einträge im Menü“ (menu_actions): was dort fehlt, ist aus.
+function slMenuLayout(ui, shop) {
+  const saved = shop ? ui.shop_menu_layout : ui.menu_layout;
+  const base = shop ? SHOP_MENU_LAYOUT : MENU_LAYOUT;
+  let out = Array.isArray(saved) ? saved.filter((x) => Array.isArray(x) && MENU_ITEMS.includes(x[0])) : null;
+  if (!out) {
+    const acts = !shop && Array.isArray(ui.menu_actions) ? ui.menu_actions : null;
+    out = base.map(([k, p]) => [k, acts && MENU_ACTIONS.includes(k) && !acts.includes(k) ? "off" : p]);
+  }
+  const have = new Set(out.map((x) => x[0]));
+  return [...out, ...base.filter(([k]) => !have.has(k)).map(([k]) => [k, "off"])].map(([k, p]) => [k, k === "delete" ? (p === "off" ? "off" : "end") : p]);
+}
+// Einkaufsmodus, langes Drücken: Menü, sofort löschen (früher „Lange drücken löscht“) oder nichts
+function slShopPress(ui) { return ["menu", "delete", "off"].includes(ui.shop_press_result) ? ui.shop_press_result : (ui.shop_longpress_delete ? "delete" : "off"); }
 // Vorlage für eigene Keyword-Packs (Kategorie-IDs siehe CATEGORY_DEFS; "products" ist optional)
 const PACK_TEMPLATE = {
   name: "My pack", language: "en", version: 1,

@@ -35,6 +35,9 @@ EXPORT_VERSION = 1
 TAG_HISTORY_LIMIT = 200
 
 MENU_ACTIONS = ("rename", "move", "copy", "category", "delete")
+# Menü beim langen Drücken (Karte: MENU_ITEMS): Einträge und wo sie stehen
+MENU_ITEMS = ("rename", "category", "fav", "watch", "due", "qty", "move", "copy", "copy_text", "history", "delete")
+MENU_PLACES = ("top", "more", "off", "end")
 # share_who: wer Links erstellen darf (admins | owners = Admins + Besitzer eigener Listen | editors = alle, die die
 # Liste bearbeiten dürfen | nobody); share_max: was ein Link höchstens erlauben darf (off = nur ansehen, soft, on =
 # abhaken + hinzufügen); share_max_hours: längste Gültigkeit (None = unbegrenzt). Grenzen gelten für Nicht-Admins.
@@ -51,7 +54,11 @@ USER_SETTINGS: dict[str, Any] = {
     "shop_keep_awake": bool,
     "shop_large": bool,
     "shop_tap_row": bool,
-    "shop_longpress_delete": bool,
+    "shop_longpress_delete": bool,  # bis 4.1: lange drücken löscht – seit 4.2 shop_press_result
+    # Menü beim langen Drücken: [[Eintrag, Platz], …] – normal und im Einkaufsmodus; dort auch, was langes Drücken tut
+    "menu_layout": "layout",
+    "shop_menu_layout": "layout",
+    "shop_press_result": ("menu", "delete", "off"),
     "ui_language": ("auto", "de", "en", "fr", "es", "it", "pl"),  # Sprache der Oberfläche (auch anders als HA)  # Einkaufsmodus: lange drücken = löschen (mit Rückgängig)
     "shop_untagged": bool,
     "shop_auto_store": bool,
@@ -965,6 +972,11 @@ def validate_ui(settings: dict[str, Any]) -> dict[str, Any]:
         elif allowed == "entity":
             if not isinstance(value, str) or (value and not value.startswith("todo.")):
                 raise ValueError(f"{key}: keine To-do-Liste")
+        elif allowed == "layout":
+            if (not isinstance(value, list) or len(value) > len(MENU_ITEMS)
+                    or any(not isinstance(x, list) or len(x) != 2 or x[0] not in MENU_ITEMS or x[1] not in MENU_PLACES for x in value)
+                    or len({x[0] for x in value}) != len(value)):
+                raise ValueError(f"{key}: ungültiges Menü")
         elif allowed == "actions":
             if not isinstance(value, list) or any(v not in MENU_ACTIONS for v in value):
                 raise ValueError(f"{key}: ungültige Menü-Einträge")

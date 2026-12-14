@@ -4,50 +4,38 @@ All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
 
-## [4.1.17] – 2026-12-14
+## [4.2.0] – 2026-12-15
 
-### Fixed
-- **Restore: two people on one.** When two users of the backup were assigned to the same user here, the watch list
-  and settings of one of them were lost. Their data is now merged.
-- **"The offers card must be reinstalled" with YAML dashboards.** Since 4.1.16 the hint could no longer appear when
-  the card was used in a YAML dashboard. Now only a dashboard resource whose file exists counts as installed.
-- **Offers dated 29.02. without a year** no longer cause an error in years that are not leap years.
-- **English hint in the input field.** Since 4.1.15 the card loads your language a moment after it starts; the input
-  field kept the English example ("e.g. 2 kg apples") until the page was reloaded; the same for open settings and the
-  scan button.
-
-## [4.1.16] – 2026-12-14
-
-### Fixed
-- **"The offers card must be reinstalled" although it works.** The hint now also knows a card that was added by hand
-  as a dashboard resource instead of through HACS.
-
-## [4.1.15] – 2026-12-14
+### Added
+- **Menu on long press, your way – also in shopping mode.** *For me → Controls → Menu entries* now has two tabs,
+  *Normal* and *Shopping mode*. For every entry you choose *at the top*, *under "More"* or *off*, and move it with
+  ↑ ↓. In shopping mode, a long press opens its own menu (by default: change amount, category, watch list, delete),
+  deletes at once with undo, or does nothing – this replaces the switch "Long press deletes". Your previous choices
+  are kept.
+- **Change the amount right in the menu** (− / ＋), new menu entry *Change amount*.
+- **Restore a backup in another Home Assistant.** Users there have new IDs, so restored lists belonged to nobody and
+  watch lists were lost. Setting up SmartLists with such a backup now asks "Who is who?" (same names are
+  preselected) and moves lists, shares, watch lists, notes and settings to the chosen users. If two people are
+  assigned to the same user, their data is merged, nothing is lost.
 
 ### Changed
-- **The card loads about a third less.** Only your language is loaded now (from `smartlists-files/lang/`), not all
-  six. English stays built in as a fallback.
-
-## [4.1.14] – 2026-12-14
+- **The list is much faster.** Only rows that changed are redrawn when you tick an entry, change an amount or the
+  list reloads – on a mid-range phone about eight times faster with 180 entries. Sorting by name is faster too.
+- **The card loads about a third less.** Only your language is loaded (from `smartlists-files/lang/`), not all six.
+  English stays built in as a fallback.
 
 ### Fixed
-
-- **Watch list check reads more stores correctly** (same rules as the SmartDiscounts card 1.3.47):
+- **Watch list check reads more stores correctly** (same rules as the SmartDiscounts card 1.4.0):
   - ALDI, NORMA and EDEKA: empty placeholders and offers at 0.00 € are left out, "valid until" given once for the
     whole sensor (also without a year) applies to every offer, ALDI Nord's `…_offers_next` counts as next week,
   - store names "Nahkauf", "ALDI Süd" and "ALDI Nord",
-  - Grocery Deals sensors are left out, as they only copy offers from the store sensors.
-- **Restoring a backup in another Home Assistant.** Users there have new IDs, so restored lists belonged to nobody
-  and watch lists were lost. Setting up SmartLists with such a backup now asks "Who is who?" (same names are
-  preselected) and moves lists, shares, watch lists and notes to the chosen users.
+  - Grocery Deals sensors are left out, as they only copy offers from the store sensors,
+  - offers dated 29.02. without a year no longer cause an error in years that are not leap years.
+- **"The offers card must be reinstalled" although it works.** The hint now also knows a card that was added by hand
+  as a dashboard resource (only if its file exists), and still appears for YAML dashboards that use the card
+  without it being installed.
 - **No more "calls hass.async_create_task from a thread" error.** Updating the notes on the integration page ran
-  outside Home Assistant's event loop; it now runs inside it.
-
-### Changed
-
-- **The list is much faster.** Only rows that changed are redrawn when you tick an entry, change an amount or the
-  list reloads. On a mid-range phone this is about eight times faster with 180 entries.
-- **Faster sorting by name.**
+  outside Home Assistant's event loop.
 
 ## [4.1.13] – 2026-12-12
 

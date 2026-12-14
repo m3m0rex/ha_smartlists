@@ -1022,5 +1022,19 @@
   "app_sc_3": "Create a shortcut, paste the address as its target and tap \"Add to home screen\".",
   "app_sc_copy": "Copy address",
   "app_sc_open": "Open app settings",
-  "m_more": "More actions …"
+  "m_more": "More actions …",
+  "m_qty": "Change amount",
+  "ml_normal": "Normal",
+  "ml_shop": "Shopping mode",
+  "ml_press": "Long press opens",
+  "ml_r_menu": "the menu",
+  "ml_r_delete": "delete at once (with undo)",
+  "ml_r_off": "nothing",
+  "ml_help": "What the menu shows and in which order – move with ↑ ↓.",
+  "ml_top": "at the top",
+  "ml_more": "under “More”",
+  "ml_off": "off",
+  "ml_end": "at the bottom",
+  "ml_up": "move up",
+  "ml_down": "move down"
 }

@@ -1022,5 +1022,19 @@
   "app_sc_3": "Créez un raccourci, collez l’adresse comme cible et touchez « Ajouter à l’écran d’accueil ».",
   "app_sc_copy": "Copier l’adresse",
   "app_sc_open": "Ouvrir les réglages de l’application",
-  "m_more": "Autres actions …"
+  "m_more": "Autres actions …",
+  "m_qty": "Modifier la quantité",
+  "ml_normal": "Normal",
+  "ml_shop": "Mode courses",
+  "ml_press": "Un appui long ouvre",
+  "ml_r_menu": "le menu",
+  "ml_r_delete": "supprimer aussitôt (avec annulation)",
+  "ml_r_off": "rien",
+  "ml_help": "Ce que le menu affiche et dans quel ordre – déplacer avec ↑ ↓.",
+  "ml_top": "en haut",
+  "ml_more": "sous « Plus »",
+  "ml_off": "masqué",
+  "ml_end": "tout en bas",
+  "ml_up": "monter",
+  "ml_down": "descendre"
 }

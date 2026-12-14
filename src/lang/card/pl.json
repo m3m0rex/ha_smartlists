@@ -1022,5 +1022,19 @@
   "app_sc_3": "Utwórz skrót, wklej adres jako cel i dotknij „Dodaj do ekranu głównego”.",
   "app_sc_copy": "Kopiuj adres",
   "app_sc_open": "Otwórz ustawienia aplikacji",
-  "m_more": "Więcej działań …"
+  "m_more": "Więcej działań …",
+  "m_qty": "Zmień ilość",
+  "ml_normal": "Normalnie",
+  "ml_shop": "Tryb zakupów",
+  "ml_press": "Długie naciśnięcie otwiera",
+  "ml_r_menu": "menu",
+  "ml_r_delete": "usuń od razu (z cofnięciem)",
+  "ml_r_off": "nic",
+  "ml_help": "Co pokazuje menu i w jakiej kolejności – przesuń ↑ ↓.",
+  "ml_top": "na górze",
+  "ml_more": "w „Więcej”",
+  "ml_off": "wył.",
+  "ml_end": "na dole",
+  "ml_up": "w górę",
+  "ml_down": "w dół"
 }

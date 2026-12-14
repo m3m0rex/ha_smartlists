@@ -45,7 +45,6 @@
     const sel = (key, opts) => h("select", { "aria-label": t[key], onchange: (e) => save({ [key]: e.target.value }) },
       opts.map(([v, l]) => h("option", { value: v, selected: ui[key] === v }, t[l])));
     const sw = (key, sub) => this._setRow(t[key], this._switch(ui[key], (v) => save({ [key]: v }), t[key]), sub, differs(key));
-    const actions = ui.menu_actions || MENU_ACTIONS;
     const parts = {};
     parts.menu = [
       this._setRow(t.press_gesture, sel("press_gesture", [["long", "g_long"], ["double", "g_double"], ["right", "g_right"], ["off", "g_off"]]), null, differs("press_gesture")),
@@ -53,13 +52,35 @@
       this._setRow(t.press_target, sel("press_target", [["row", "t_row"], ["name", "t_name"]]), null, differs("press_target")),
       sw("row_buttons"),
     ];
+    // Menü beim langen Drücken: getrennt für normal und Einkaufsmodus; je Eintrag oben / unter „Weitere“ / aus, ↑ ↓
+    const shopTab = this._mlTab === "shop";
+    const layKey = shopTab ? "shop_menu_layout" : "menu_layout";
+    const lay = slMenuLayout(ui, shopTab);
+    const label = { rename: t.m_rename, category: t.m_category, fav: t.m_fav, watch: t.wl_menu, due: t.m_due, qty: t.m_qty,
+      move: t.m_move, copy: t.m_copy, copy_text: t.m_copy_text, history: t.ih_title, delete: t.m_delete };
+    const put = (next) => save({ [layKey]: next.map(([k, p]) => [k, p]) });
+    const move = (i, d) => { const n = lay.map((x) => [...x]), j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; put(n); };
+    const place = (i, v) => { const n = lay.map((x) => [...x]); n[i][1] = v; put(n); };
+    const tabBtn = (v, l) => h("button", { type: "button", class: `chip2 ${(v === "shop") === shopTab ? "on" : ""}`, "aria-pressed": String((v === "shop") === shopTab),
+      onclick: () => { this._mlTab = v; this._renderSettings(); } }, l);
+    const shopPress = slShopPress(ui);
+    const off = shopTab && shopPress !== "menu";
     parts.actions = [
-      h("div", { class: "chips", style: "padding-top:8px" }, MENU_ACTIONS.map((a) => h("button", { type: "button", class: `chip2 ${actions.includes(a) ? "on" : ""}`, "aria-pressed": String(actions.includes(a)),
-        onclick: () => save({ menu_actions: MENU_ACTIONS.filter((x) => (x === a ? !actions.includes(a) : actions.includes(x))) }) }, t["m_" + a]))),
+      h("div", { class: "chips", style: "padding-top:8px" }, tabBtn("normal", t.ml_normal), tabBtn("shop", t.ml_shop)),
+      shopTab ? this._setRow(t.ml_press, h("select", { "aria-label": t.ml_press, onchange: (e) => save({ shop_press_result: e.target.value }) },
+        [["menu", "ml_r_menu"], ["delete", "ml_r_delete"], ["off", "ml_r_off"]].map(([v, l]) => h("option", { value: v, selected: shopPress === v }, t[l]))),
+      null, differs("shop_press_result")) : null,
+      h("div", { class: "shelp", style: "padding:6px 0 2px" }, t.ml_help),
+      h("div", { class: "mlay", style: off ? "opacity:.45" : "" }, lay.map(([k, p], i) => h("div", { class: "mlrow" },
+        h("span", { class: "sl" }, label[k] || k),
+        h("select", { "aria-label": label[k] || k, onchange: (e) => place(i, e.target.value) },
+          (k === "delete" ? [["end", "ml_end"], ["off", "ml_off"]] : [["top", "ml_top"], ["more", "ml_more"], ["off", "ml_off"]])
+            .map(([v, l]) => h("option", { value: v, selected: p === v }, t[l]))),
+        h("button", { type: "button", class: "linkbtn", "aria-label": `${label[k] || k}: ${t.ml_up}`, title: t.ml_up, disabled: i === 0 ? "" : null, onclick: () => move(i, -1) }, "↑"),
+        h("button", { type: "button", class: "linkbtn", "aria-label": `${label[k] || k}: ${t.ml_down}`, title: t.ml_down, disabled: i === lay.length - 1 ? "" : null, onclick: () => move(i, 1) }, "↓")))),
     ];
     parts.shop = [
       sw("shop_hide_checked"), sw("shop_keep_awake"), sw("shop_large", t.shop_large_help), sw("shop_tap_row"),
-      sw("shop_longpress_delete", t.shop_longpress_delete_help),
       sw("shop_auto_store", t.shop_auto_store_help), sw("shop_untagged", t.shop_untagged_help),
       this._setRow(t.shop_finish, sel("shop_finish", [["shopping", "shop_finish_shopping"], ["always", "shop_finish_always"], ["never", "shop_finish_never"]]), null, differs("shop_finish")),
     ];

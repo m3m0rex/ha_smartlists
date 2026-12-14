@@ -51,6 +51,28 @@ const { serve } = require("./serve");
           if (c._menuEl.querySelector("button")) bad.push("Menü schließt nicht: " + view);
         } catch (e) { bad.push("Menü " + view + ": " + e.message); }
       }
+      // 2b. Menü im Einkaufsmodus (4.2): eigener Aufbau, „Menge ändern“ oben mit −/＋
+      if (row && it) try {
+        c._ui = { ...c._ui, shop_press_result: "menu" }; c._shopping = true; c._render(); await wait(100);
+        const r2 = c._listEl.querySelector(".row"); const it2 = c._data.items.find((i) => text(r2).includes(i.name) && !i.checked);
+        await c._openMenu(it2, r2, "main"); await wait(60);
+        const first = c._menuEl.querySelector(".mi");
+        if (!first || !first.classList.contains("mq")) bad.push("Einkaufsmodus: „Menge ändern“ steht nicht oben");
+        else {
+          const before = c._menuEl.querySelector(".mq-v").textContent;
+          first.querySelector(".mq-s button:last-child").click(); await wait(30);
+          if (c._menuEl.querySelector(".mq-v").textContent === before) bad.push("Einkaufsmodus: ＋ im Menü ändert die Menge nicht");
+        }
+        c._closeMenu(); c._shopping = false; c._render();
+        // Einstellung: Aufbau speichern
+        const sent = []; const call = c._call.bind(c); c._call = (type, data, ...rest) => { if (type === "set_user_settings") sent.push(data.settings); return call(type, data, ...rest); };
+        c._mlTab = "shop"; c._showSettings = true; c._setArea = "controls"; c._setChosen = true; await c._renderSettings(); await wait(60);
+        const selQty = c._settingsEl.querySelector('.mlrow select');
+        selQty.value = "off"; selQty.dispatchEvent(new Event("change")); await wait(80);
+        const last = sent[sent.length - 1] || {};
+        if (!Array.isArray(last.shop_menu_layout) || last.shop_menu_layout[0][1] !== "off") bad.push("Einstellung: Menü des Einkaufsmodus nicht gespeichert: " + JSON.stringify(last).slice(0, 120));
+        c._call = call; c._showSettings = false; await c._renderSettings();
+      } catch (e) { bad.push("Einkaufsmodus-Menü: " + e.message); }
       // 3. Einstellungen der Liste (Zahnrad an der Liste)
       try {
         c._listDialog(); await wait(60);

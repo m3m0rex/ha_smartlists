@@ -1022,5 +1022,19 @@
   "app_sc_3": "Crea un acceso directo, pega la dirección como destino y toca «Añadir a la pantalla de inicio».",
   "app_sc_copy": "Copiar dirección",
   "app_sc_open": "Abrir ajustes de la app",
-  "m_more": "Más acciones …"
+  "m_more": "Más acciones …",
+  "m_qty": "Cambiar cantidad",
+  "ml_normal": "Normal",
+  "ml_shop": "Modo compra",
+  "ml_press": "Mantener pulsado abre",
+  "ml_r_menu": "el menú",
+  "ml_r_delete": "borrar al instante (con deshacer)",
+  "ml_r_off": "nada",
+  "ml_help": "Qué muestra el menú y en qué orden: mover con ↑ ↓.",
+  "ml_top": "arriba",
+  "ml_more": "en «Más»",
+  "ml_off": "desactivado",
+  "ml_end": "al final",
+  "ml_up": "subir",
+  "ml_down": "bajar"
 }

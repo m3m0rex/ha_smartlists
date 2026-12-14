@@ -342,10 +342,11 @@
   // Geste (lange drücken / Doppelklick / Rechtsklick) an Zeile oder Namen binden
   _bindPress(el, it, row) {
     const ui = this._ui;
-    // Einkaufsmodus: kein Menü/Bearbeiten per Geste – optional „lange drücken = löschen“ (mit Rückgängig, ohne Nachfrage)
+    // Einkaufsmodus: langes Drücken öffnet das Menü des Einkaufsmodus, löscht sofort (mit Rückgängig) oder tut nichts
     if (this._shopping) {
-      if (!ui.shop_longpress_delete || !(it.permissions && it.permissions.delete)) return;
-      this._longPress(el, row, () => this._deleteItems([it]));  // mit Nachfrage
+      const r = slShopPress(ui);
+      if (r === "menu") this._longPress(el, row, () => this._openMenu(it, row, "main"));
+      else if (r === "delete" && it.permissions && it.permissions.delete) this._longPress(el, row, () => this._deleteItems([it]));
       return;
     }
     if (ui.press_gesture === "off") return;
@@ -413,7 +414,7 @@
         rename: p.rename, move: p.delete, copy: true, category: !this._noCats, delete: p.delete,
       };
       const icons = { rename: ICON.pencil, move: ICON.move, copy: ICON.copy, category: ICON.tagIcon, delete: ICON.trash };
-      const actions = (this._ui.menu_actions || MENU_ACTIONS).filter((a) => allowed[a]);
+      const actions = MENU_ACTIONS.filter((a) => allowed[a]);
       // Das Wichtigste zuerst (Umbenennen, Kategorie, Favorit, Merkliste, Fällig am) – alles Weitere hinter „Weitere Aktionen“
       const E = {};
       actions.forEach((a) => { E[a] = item(icons[a], t["m_" + a], () => {
@@ -437,14 +438,26 @@
         this._closeMenu();
         try { await this._call("watch_set", { add: showName(it.name) }, false); this._toast(`⭐ ${showName(it.name)} ${t.wl_added}`); } catch (e) { this._toast((e && e.message) || t.error); }
       });
-      const main = ["rename", "category", "fav", "watch", "due"].filter((k) => E[k]);
-      const rest = ["move", "copy", "copy_text", "history"].filter((k) => E[k]);
+      // Menge direkt im Menü (−/＋), wie in der Zeile
+      if (d.type !== "notes" && p.rename) {
+        const amount = () => (it.pack_count > 1 ? `${it.pack_count}×` : fmtQty(it.quantity ?? 1) + (it.unit ? ` ${it.unit}` : ""));
+        const val = h("b", { class: "mq-v" }, amount());
+        const step = (delta) => (e) => { e.stopPropagation(); this._stepQty(it, delta); val.textContent = amount(); };
+        E.qty = h("div", { class: "mi mq" }, svg(ICON.plus, 20), h("span", { class: "mq-l" }, t.m_qty),
+          h("span", { class: "mq-s" }, h("button", { type: "button", "aria-label": t.qty_less || "−", onclick: step(-1) }, "−"), val,
+            h("button", { type: "button", "aria-label": t.qty_more || "+", onclick: step(1) }, "+")));
+      }
+      // Aufbau nach Einstellung (Für mich → Bedienung → Menü beim langen Drücken), getrennt für den Einkaufsmodus
+      const layout = slMenuLayout(this._ui, this._shopping);
+      const main = layout.filter(([k, pl]) => pl === "top" && E[k]).map(([k]) => k);
+      const rest = layout.filter(([k, pl]) => pl === "more" && E[k]).map(([k]) => k);
+      const delAt = (layout.find(([k]) => k === "delete") || [])[1];
       // lohnt das Aufklappen nicht (höchstens zwei weitere, oder oben stünde nichts), steht alles gleich da
       const fold = main.length > 0 && rest.length > 2 && !m.more;
       // „Löschen“ steht immer als Letztes, unter „Weitere Aktionen“ – sichtbar, aber nicht zwischen den häufigen Aktionen
       body = [head(it.name), ...main.map((k) => E[k]),
-        fold ? item(ICON.dots, t.m_more, () => { this._menu = { ...m, more: true }; this._renderMenu(); }) : rest.map((k) => E[k]), E.delete || null];
-      if (!actions.length && !main.length) body.push(h("div", { class: "empty" }, t.readonly));
+        fold ? item(ICON.dots, t.m_more, () => { this._menu = { ...m, more: true }; this._renderMenu(); }) : rest.map((k) => E[k]), delAt === "end" ? E.delete || null : null];
+      if (!main.length && !rest.length && !(delAt === "end" && E.delete)) body.push(h("div", { class: "empty" }, t.readonly));
     } else if (m.view === "move" || m.view === "copy") {
       const targets = (this._targets || []).filter((l) => l.entity_id !== this._config.entity && l.can_add
         && (l.type === "notes") === (d.type === "notes"));

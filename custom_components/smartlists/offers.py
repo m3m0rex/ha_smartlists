@@ -175,7 +175,28 @@ def clean_sources(raw: Any) -> list[dict[str, Any]]:
     return out[:20]
 
 
-_PREVIEW_RE = re.compile(r"preview|vorschau|next_?week|naechste_?woche|nachste_?woche|upcoming|kommende")
+# ALDI Nord heißt sein Vorschau-Sensor …_offers_next („Offers Next“)
+_PREVIEW_RE = re.compile(r"preview|vorschau|(?<![a-z])next(?![a-z])|next_?week|naechste_?woche|nachste_?woche|upcoming|kommende")
+
+
+def iso_day(value: Any) -> str | None:
+    """Datum aus einem Sensor: „2026-12-19“, „19.12.2026“, „19.12.“ oder „19.12“ (ohne Jahr: dieses, außer der Tag
+    liegt mehr als ein halbes Jahr zurück – dann nächstes Jahr). Sonst None. Wie isoDay in der Angebots-Karte."""
+    text = str(value if value is not None else "").strip()
+    if m := re.match(r"(\d{4})-(\d\d)-(\d\d)", text):
+        return f"{m[1]}-{m[2]}-{m[3]}"
+    m = re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.?(\d{4})?", text)
+    if not m:
+        return None
+    day, month, today = int(m[1]), int(m[2]), date.today()
+    year = int(m[3]) if m[3] else today.year
+    try:
+        found = date(year, month, day)
+    except ValueError:
+        return None
+    if not m[3] and (today - found).days > 183:
+        found = date(year + 1, month, day)
+    return found.isoformat()
 
 
 def _preview_starts(out: list[dict[str, Any]], today: str) -> None:
@@ -218,6 +239,8 @@ def collect(hass: HomeAssistant, custom: list[dict[str, Any]] | None = None) -> 
         label, fmap = src.get("store") or _store_label(entity_id, state.attributes), src.get("map") or {}
         # Vorschau-Sensor (Prospekt der nächsten Woche): seine Angebote gelten erst später – wie in der Angebots-Karte
         preview = bool(src.get("preview")) if "preview" in src else bool(_PREVIEW_RE.search(norm(f"{entity_id} {state.attributes.get('friendly_name') or ''}")))
+        # gültig bis: manche Integrationen (ALDI, NORMA) geben es nur einmal für den ganzen Sensor an, oft ohne Jahr
+        sensor_until = iso_day(state.attributes.get("valid_until") or state.attributes.get("end_date"))
 
         def pick(row: dict[str, Any], field: str) -> Any:
             return _get(row, fmap[field]) if field in fmap else _pick(row, field)
@@ -226,9 +249,11 @@ def collect(hass: HomeAssistant, custom: list[dict[str, Any]] | None = None) -> 
             if not isinstance(row, dict):
                 continue
             name, price = pick(row, "name"), num(pick(row, "price"))
-            if not name or price is None:
+            # ohne Namen oder ohne Preis (0,00 €) ist es kein Angebot: ALDI Nord liefert viele leere Platzhalter
+            if not name or not str(name).strip() or price is None or price <= 0:
                 continue
-            until = str(pick(row, "until") or "")[:10] or None
+            own_until = pick(row, "until")
+            until = (iso_day(own_until) or str(own_until or "")[:10] or None) if own_until else sensor_until
             if until and re.fullmatch(r"\d{4}-\d\d-\d\d", until) and until < today:
                 continue
             offer = {"name": str(name), "price": price, "until": until, "store": str(pick(row, "store") or label)}

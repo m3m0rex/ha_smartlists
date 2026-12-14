@@ -5,6 +5,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versio
 
 ## [4.1.14] – 2026-12-14
 
+### Fixed
+
+- **Offers from ALDI, NORMA and EDEKA (FaserF integrations) in the watch list check.** Empty placeholders and offers
+  at 0.00 € are no longer counted, "valid until" given once for the whole sensor (also without a year, "19.12.") is
+  used, and ALDI Nord's sensor `…_offers_next` counts as next week's preview instead of this week's offers.
+  Same rules as the SmartDiscounts card 1.3.47.
+
 ### Changed
 
 - **The list redraws only what changed.** Ticking an entry, changing an amount or a reload rebuilt every row –

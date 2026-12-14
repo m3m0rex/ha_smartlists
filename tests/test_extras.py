@@ -258,6 +258,32 @@ def test_offers_same_offer_from_two_sensors_once():
     assert [(o["store"], o["price"]) for o in collect(hass)] == [("REWE", 1.79), ("REWE", 1.59)]
 
 
+def test_offers_aldi_style_sensors():
+    """Wie die ALDI- und NORMA-Integrationen liefern: leere Platzhalter und Preise 0,00 € fallen weg, „gültig bis“ steht
+    nur am Sensor (oft ohne Jahr), und der Sensor …_offers_next ist die Vorschau der nächsten Woche."""
+    import types
+    from datetime import date, timedelta
+
+    from smartlists.offers import collect, iso_day
+
+    def st(entity_id, attrs):
+        return types.SimpleNamespace(entity_id=entity_id, attributes=attrs)
+
+    soon = date.today() + timedelta(days=3)
+    states = [st("sensor.aldi_nord_offers", {"friendly_name": "ALDI NORD Offers", "valid_until": f"{soon.day:02d}.{soon.month:02d}.",
+                 "discounts": [{"product": "Trauben", "price": "2.29"}, {"product": "", "price": "0.00"}, {"product": "Leer", "price": "0.00"}]}),
+              st("sensor.aldi_nord_offers_next", {"friendly_name": "ALDI NORD Offers Next", "valid_until": "",
+                 "discounts": [{"product": "Stollen", "price": "3.99"}]}),
+              st("sensor.norma_wochenangebote", {"friendly_name": "NORMA Wochenangebote", "valid_until": "2000-08-18",
+                 "discounts": [{"title": "Alte Schokolade", "price": "0.79 €"}]})]
+    hass = types.SimpleNamespace(states=types.SimpleNamespace(async_all=lambda domain: states))
+    found = {o["name"]: o for o in collect(hass)}
+    assert set(found) == {"Trauben", "Stollen"}  # ohne Platzhalter, ohne 0,00 €, ohne Abgelaufenes
+    assert found["Trauben"]["until"] == soon.isoformat()
+    assert found["Stollen"].get("from")  # Vorschau: gilt erst ab dem nächsten Montag nach dem Ende der laufenden
+    assert iso_day("19.12.2026") == "2026-12-19" and iso_day("2026-12-19T00:00") == "2026-12-19" and iso_day("x") is None and iso_day("31.02.") is None
+
+
 def test_done_ops_repeat_is_not_executed_twice():
     """Die Karte wiederholt eine Änderung nach einem Verbindungsabbruch: ausgeführt wird sie nur einmal."""
     import asyncio

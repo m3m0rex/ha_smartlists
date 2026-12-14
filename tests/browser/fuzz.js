@@ -4,19 +4,9 @@
 //   npm i playwright && node tests/browser/fuzz.js        (CHROME=/pfad/zu/chrome wählt einen vorhandenen Browser)
 const { chromium } = require("playwright");
 const path = require("path");
-const http = require("http");
-const fs = require("fs");
+const { serve } = require("./serve");
 let failed = 0;
-// kleiner Webserver: Seite und Karte wie in Home Assistant, /smartlists-files/ = www/ der Integration (Sprachdateien)
-const ROOT = path.join(__dirname, "..", "..");
-const server = http.createServer((req, res) => {
-  const u = decodeURIComponent(req.url.split("?")[0]);
-  const file = u.startsWith("/smartlists-files/") ? path.join(ROOT, "custom_components/smartlists/www", u.slice(18)) : path.join(ROOT, u);
-  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { "content-type": file.endsWith(".js") ? "text/javascript" : file.endsWith(".json") ? "application/json" : "text/html; charset=utf-8" });
-  fs.createReadStream(file).pipe(res);
-});
-(async()=>{ await new Promise((r) => server.listen(0, "127.0.0.1", r)); const base = `http://127.0.0.1:${server.address().port}/tests/browser/list.html`;
+(async()=>{ const { base, close } = await serve();
  const b=await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ["--no-sandbox"] });
  for (const q of ["", "?mode=combined", '?cfg={"sort":"alpha","show_completed":true}', '?mode=combined&cfg={"sort":"list","show_source":true}']) {
  const p=await b.newPage({viewport:{width:400,height:850}}); let err=0; p.on("pageerror",e=>{err++;console.log("PAGEERR",e.message.slice(0,250))});
@@ -44,4 +34,4 @@ const server = http.createServer((req, res) => {
   }
   return {abweichungen:bad.length, erste:bad.slice(0,3), zeilen_wiederverwendet:Math.round(reused/total*100)+" %"}; });
  console.log((q||"(Standard)").padEnd(52), JSON.stringify(r), "Fehler:", err); if (r.abweichungen || err) failed = 1; await p.close(); }
- await b.close(); process.exit(failed ? 1 : 0); })();
+ await b.close(); close(); process.exit(failed ? 1 : 0); })();

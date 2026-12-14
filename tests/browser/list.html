@@ -10,7 +10,7 @@ if(MODE==="notes"){ DATA.list.type="notes"; DATA.list.categories=[]; DATA.list.i
 const st={"todo.demo":{entity_id:"todo.demo",state:"180",last_updated:"r1",attributes:{friendly_name:"Einkauf"}}};
 const reply=(m)=>{ const t=m.type.replace("smartlists/",""); calls.push(t);
   if(t==="get_list") return JSON.parse(JSON.stringify(DATA.list)); if(t==="config") return {...DATA.config,setup_needed:false}; if(t==="user_settings") return {defaults:{},settings:{}};
-  if(t==="suggest") return {mode:"frequent",suggestions:[]}; if(t==="info") return {version:"4.1.13"};
+  if(t==="suggest") return {mode:"frequent",suggestions:[]}; if(t==="users") return {users:[{id:"u",name:"Alex",is_admin:true},{id:"b",name:"Ben",is_admin:false}]}; if(t==="watch") return {names:["Lachs"],items:[{name:"Lachs",list:"x"}],notify:[],sources:[]}; if(t==="lists") return {lists:[{entity_id:"todo.demo",name:"Einkauf",type:"own",can_add:true,role:"owner"},{entity_id:"todo.b",name:"Drogerie",type:"own",can_add:true,role:"owner"}]}; if(t==="info") return {version:"4.1.13"};
   if(t==="set_checked"||t==="toggle_item"||t==="check_item"||t==="update_item"){ const it=DATA.list.items.find(i=>i.uid===(m.uid||m.item)); if(it&&"checked" in m) it.checked=m.checked; else if(it) it.checked=!it.checked; return {}; }
   return {}; };
 window.hass={language:"de",locale:{language:"de"},config:{components:["todo","smartlists"]},user:{is_admin:true,id:"u",name:"Alex"},states:st,services:{notify:{}},

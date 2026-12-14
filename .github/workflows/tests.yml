@@ -31,3 +31,4 @@ jobs:
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser/fuzz.js
+      - run: node tests/browser/ui.js

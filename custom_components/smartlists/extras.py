@@ -355,22 +355,75 @@ class Extras:
         self._store.async_delay_save(self._data, 2.0)
         return changed
 
+    # ----- Geteilte Merklisten (4.3): eine Liste bleibt bei dem, der sie angelegt hat ("share": {"all", "users"}).
+    # Andere sehen sie unter der Kennung "<Besitzer>:<Liste>". Je Mitglied merkt sich die Liste, ob es sie behält
+    # oder ausgeblendet hat und ob es dafür benachrichtigt werden will ("members": {Benutzer: {"state", "mute"}}).
+    # Bis jemand „Behalten“ gewählt hat (state "pending"), bekommt er dafür keine Benachrichtigung.
+    @staticmethod
+    def watch_shared_id(owner_id: str, list_id: str) -> str:
+        return f"{owner_id}:{list_id}"
+
+    @staticmethod
+    def _shared_to(lst: dict[str, Any], user_id: str) -> bool:
+        share = lst.get("share") or {}
+        return bool(share.get("all")) or user_id in (share.get("users") or [])
+
+    @staticmethod
+    def watch_member(lst: dict[str, Any], user_id: str) -> dict[str, Any]:
+        m = (lst.get("members") or {}).get(user_id) or {}
+        return {"state": m.get("state") if m.get("state") in ("kept", "hidden") else "pending", "mute": bool(m.get("mute"))}
+
+    def watch_shared_with(self, user_id: str) -> list[tuple[str, dict[str, Any]]]:
+        """Listen anderer, die mit diesem Benutzer geteilt sind: (Besitzer, Liste)."""
+        return [(owner, lst) for owner, user in self.watch_users.items() if owner != user_id
+                for lst in user.get("lists") or [] if self._shared_to(lst, user_id)]
+
+    def _resolve_watch(self, user_id: str, list_id: str | None) -> tuple[str, dict[str, Any]] | None:
+        """Eigene Liste (Kennung) oder eine geteilte ("<Besitzer>:<Liste>") – None, wenn es sie für ihn nicht gibt."""
+        if list_id and ":" in list_id:
+            owner, _, lid = list_id.partition(":")
+            if owner == user_id:
+                list_id = lid
+            else:
+                lst = next((x for x in (self.watch_users.get(owner) or {}).get("lists") or [] if x["id"] == lid), None)
+                return (owner, lst) if lst is not None and self._shared_to(lst, user_id) else None
+        lst = next((x for x in self.watch_user(user_id)["lists"] if x["id"] == list_id), None) if list_id else None
+        return (user_id, lst) if lst is not None else None
+
     def watch_list(self, user_id: str, list_id: str | None = None, first_name: str = "Merkliste") -> dict[str, Any]:
-        """Eine Merkliste des Benutzers: die genannte, sonst seine Standard-Liste."""
+        """Eine Merkliste des Benutzers: die genannte (auch eine mit ihm geteilte), sonst seine Standard-Liste."""
         user = self.watch_user(user_id, first_name)
         lists = user["lists"]
-        return (next((x for x in lists if x["id"] == list_id), None) if list_id else None) or next(
-            (x for x in lists if x["id"] == user.get("default")), lists[0])
+        found = self._resolve_watch(user_id, list_id)
+        if found:
+            return found[1]
+        # Standard-Liste: eine eigene – oder eine geteilte, die er behalten hat
+        default = str(user.get("default") or "")
+        shared = self._resolve_watch(user_id, default) if ":" in default else None
+        if shared and self.watch_member(shared[1], user_id)["state"] == "kept":
+            return shared[1]
+        return next((x for x in lists if x["id"] == default), lists[0])
+
+    def watch_terms(self, user_id: str) -> list[str]:
+        """Wofür der Benutzer benachrichtigt wird: seine Listen und die geteilten, die er behalten und nicht
+        stummgeschaltet hat."""
+        own = [n for lst in self.watch_user(user_id).get("lists") or [] for n in lst.get("names") or []]
+        shared = [n for _, lst in self.watch_shared_with(user_id)
+                  if (m := self.watch_member(lst, user_id))["state"] == "kept" and not m["mute"] for n in lst.get("names") or []]
+        return list(dict.fromkeys([*own, *shared]))
 
     def watch_items(self, user_id: str) -> list[dict[str, str]]:
         """Alle gemerkten Produkte eines Benutzers über seine Listen hinweg, jedes einmal (die erste Liste, in der es steht)."""
         seen: set[str] = set()
         out: list[dict[str, str]] = []
-        for lst in self.watch_user(user_id)["lists"]:
+        mine = [(lst["id"], lst) for lst in self.watch_user(user_id)["lists"]]
+        shared = [(self.watch_shared_id(o, lst["id"]), lst) for o, lst in self.watch_shared_with(user_id)
+                  if self.watch_member(lst, user_id)["state"] == "kept"]
+        for lid, lst in [*mine, *shared]:
             for name in lst.get("names") or []:
                 if name.lower() not in seen:
                     seen.add(name.lower())
-                    out.append({"name": name, "list": lst["id"]})
+                    out.append({"name": name, "list": lid})
         return out
 
     def watch_view(self, user_id: str, list_id: str | None = None) -> tuple[str, list[dict[str, str]]]:
@@ -379,6 +432,10 @@ class Extras:
         user = self.watch_user(user_id)
         if list_id == WATCH_ALL or (list_id is None and user.get("show_all") and len(user["lists"]) > 1):
             return WATCH_ALL, self.watch_items(user_id)
+        found = self._resolve_watch(user_id, list_id)
+        if found and found[0] != user_id:
+            shown = self.watch_shared_id(found[0], found[1]["id"])
+            return shown, [{"name": n, "list": shown} for n in found[1]["names"]]
         current = self.watch_list(user_id, list_id)
         return current["id"], [{"name": n, "list": current["id"]} for n in current["names"]]
 
@@ -391,17 +448,22 @@ class Extras:
         if new:
             self.set_user_watch(user_id, None, [*self.watch_list(user_id)["names"], *new])
         gone = (remove or "").strip().lower()
-        for lst in list(self.watch_user(user_id)["lists"]) if gone else []:
-            if any(n.lower() == gone for n in lst["names"]):
-                self.set_user_watch(user_id, lst["id"], [n for n in lst["names"] if n.lower() != gone])
+        ids = [x["list"] for x in self.watch_items(user_id)] if gone else []
+        for lid in dict.fromkeys(ids):
+            found = self._resolve_watch(user_id, lid)
+            if found and any(n.lower() == gone for n in found[1]["names"]):
+                self.set_user_watch(user_id, lid, [n for n in found[1]["names"] if n.lower() != gone])
 
     @callback
     def set_user_watch(self, user_id: str, list_id: str | None = None, names: list[str] | None = None,
                        settings: dict[str, Any] | None = None) -> dict[str, Any]:
         user = self.watch_user(user_id)
-        target = self.watch_list(user_id, list_id)
+        found = self._resolve_watch(user_id, list_id)
+        owner, target = found if found else (user_id, self.watch_list(user_id, list_id))
         if names is not None:
             target["names"] = self._watch_names(names)
+            if owner != user_id:
+                self._save_watch(owner)  # geteilte Liste: sie liegt bei dem, der sie angelegt hat
         if settings:
             if "notify" in settings:
                 user["notify"] = bool(settings["notify"])
@@ -427,8 +489,21 @@ class Extras:
         return list_id
 
     @callback
-    def change_watch_list(self, user_id: str, list_id: str, *, name: str | None = None, default: bool = False, delete: bool = False) -> None:
-        """Umbenennen, zur Standard-Liste machen oder löschen. Die letzte Liste bleibt immer."""
+    def change_watch_list(self, user_id: str, list_id: str, *, name: str | None = None, default: bool = False, delete: bool = False,
+                          admin: bool = False) -> None:
+        """Umbenennen, zur Standard-Liste machen oder löschen. Die letzte Liste bleibt immer. Eine mit mir geteilte
+        Liste umbenennen oder löschen darf nur, wer sie angelegt hat – oder ein Admin (dann für den Besitzer)."""
+        found = self._resolve_watch(user_id, list_id) if ":" in str(list_id) else None
+        if found and found[0] != user_id:
+            if default and name is None and not delete:
+                # eine geteilte Liste als eigene Standard-Liste: Neues kommt dann dorthin
+                user = self.watch_user(user_id)
+                user["default"] = list_id
+                self._save_watch(user_id)
+                return
+            if not admin:
+                raise ValueError("Umbenennen und Löschen kann nur, wer die Liste angelegt hat")
+            user_id, list_id = found[0], found[1]["id"]
         user = self.watch_user(user_id)
         target = next((x for x in user["lists"] if x["id"] == list_id), None)
         if target is None:
@@ -450,6 +525,41 @@ class Extras:
             if default:
                 user["default"] = list_id
         self._save_watch(user_id)
+
+    @callback
+    def share_watch_list(self, user_id: str, list_id: str, *, to_all: bool, users: list[str], admin: bool = False) -> None:
+        """Teilen: mit allen im Haushalt oder mit ausgewählten Personen. Nur wer die Liste angelegt hat (oder ein Admin)."""
+        found = self._resolve_watch(user_id, list_id)
+        if found is None:
+            raise ValueError("Diese Merkliste gibt es nicht")
+        owner, lst = found
+        if owner != user_id and not admin:
+            raise ValueError("Teilen kann nur, wer die Liste angelegt hat")
+        users = [str(u) for u in dict.fromkeys(users or []) if u and u != owner][:50]
+        if to_all or users:
+            lst["share"] = {"all": bool(to_all), "users": users}
+        else:
+            lst.pop("share", None)
+        self._save_watch(owner)
+
+    @callback
+    def set_watch_membership(self, user_id: str, list_id: str, *, state: str | None = None, mute: bool | None = None) -> None:
+        """Eine mit mir geteilte Liste behalten oder ausblenden, und ob sie mich benachrichtigt."""
+        found = self._resolve_watch(user_id, list_id)
+        if found is None or found[0] == user_id:
+            raise ValueError("Diese Merkliste ist nicht mit dir geteilt")
+        owner, lst = found
+        member = {**self.watch_member(lst, user_id)}
+        if state in ("kept", "hidden"):
+            member["state"] = state
+        if mute is not None:
+            member["mute"] = bool(mute)
+        lst.setdefault("members", {})[user_id] = member
+        self._save_watch(owner)
+        user = self.watch_user(user_id)
+        if member["state"] == "hidden" and user.get("default") == list_id:
+            user["default"] = user["lists"][0]["id"]  # ausgeblendet: wieder die eigene Liste als Standard
+            self._save_watch(user_id)
 
     @callback
     def mark_user_watch_seen(self, user_id: str, keys: list[str]) -> None:

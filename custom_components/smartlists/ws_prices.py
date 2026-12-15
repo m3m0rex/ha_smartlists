@@ -128,11 +128,31 @@ async def _watch_payload(hass: HomeAssistant, user_id: str, list_id: str | None 
     extras, notifier = _extras(hass), await async_get_notifier(hass)
     user = extras.watch_user(user_id, _first_watch_name(hass))
     shown, items = extras.watch_view(user_id, list_id)
+    people = {u.id: u.name or u.id[:8] for u in await hass.auth.async_get_users() if not u.system_generated and u.is_active}
+
+    def own(x: dict[str, Any]) -> dict[str, Any]:
+        out = {"id": x["id"], "name": x["name"], "count": len(x["names"])}
+        if x.get("share"):
+            share = x["share"]
+            out["share"] = {"all": bool(share.get("all")), "users": [u for u in share.get("users") or [] if u in people]}
+            # wer die geteilte Liste behalten oder ausgeblendet hat (der Besitzer sieht das)
+            out["members"] = [{"id": u, "name": people[u], **extras.watch_member(x, u)} for u in people
+                              if u != user_id and extras._shared_to(x, u)]
+        return out
+
+    shared, hidden = [], []
+    for owner, x in extras.watch_shared_with(user_id):
+        m = extras.watch_member(x, user_id)
+        entry = {"id": extras.watch_shared_id(owner, x["id"]), "name": x["name"], "count": len(x["names"]), "shared": True,
+                 "owner": people.get(owner, ""), "state": m["state"], "mute": m["mute"]}
+        (hidden if m["state"] == "hidden" else shared).append(entry)
     return {"names": [x["name"] for x in items], "items": items, "notify": bool(user.get("notify")), "targets": list(user.get("targets") or []),
             "list": shown, "default": user.get("default"), "show_all": bool(user.get("show_all")),
             # „In Home Assistant“ (für den ganzen Haushalt sichtbar) darf nur ein Admin als Ziel wählen
             "household_allowed": is_admin,
-            "lists": [{"id": x["id"], "name": x["name"], "count": len(x["names"])} for x in user["lists"]],
+            "lists": [*(own(x) for x in user["lists"]), *shared], "hidden": hidden,
+            # mit wem man teilen kann (Personen in Home Assistant, ohne einen selbst)
+            "people": [{"id": u, "name": n} for u, n in people.items() if u != user_id],
             # woraus man wählen kann: notify-Dienste (Companion-App, Telegram, …) und notify-Entitäten
             "services": notifier.services(), "entities": notifier.entities()}
 
@@ -149,7 +169,10 @@ async def ws_watch(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                                   vol.Optional("add"): str, vol.Optional("remove"): str, vol.Optional("notify"): bool,
                                   vol.Optional("targets"): [dict], vol.Optional("new_list"): str, vol.Optional("rename"): str,
                                   vol.Optional("make_default"): bool, vol.Optional("delete_list"): bool,
-                                  vol.Optional("show_all"): bool})
+                                  vol.Optional("show_all"): bool,
+                                  # geteilte Merklisten (4.3): teilen (Besitzer/Admin), behalten/ausblenden, stumm
+                                  vol.Optional("share"): {vol.Required("all"): bool, vol.Optional("users", default=[]): [str]},
+                                  vol.Optional("membership"): vol.In(["kept", "hidden"]), vol.Optional("mute"): bool})
 @websocket_api.async_response
 async def ws_watch_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Eigene Merkliste ändern: ganz ersetzen (names), ein Produkt hinzufügen/entfernen, Benachrichtigung und ihre Ziele.
@@ -173,24 +196,44 @@ async def ws_watch_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
             await async_check_watch(hass)
         connection.send_result(msg["id"], await _watch_payload(hass, user_id, WATCH_ALL, _is_admin(hass, connection)))
         return
+    admin = _is_admin(hass, connection)
     try:
         if msg.get("new_list"):
             list_id = extras.add_watch_list(user_id, msg["new_list"])
+        if list_id and "share" in msg:
+            found = extras._resolve_watch(user_id, list_id)
+            everyone = [u.id for u in await hass.auth.async_get_users() if not u.system_generated and u.is_active]
+            before = {u for u in everyone if found and extras._shared_to(found[1], u)}
+            extras.share_watch_list(user_id, list_id, to_all=msg["share"]["all"], users=msg["share"].get("users") or [], admin=admin)
+            owner, lst = extras._resolve_watch(user_id, list_id) or (user_id, None)
+            new = [u for u in everyone if lst is not None and u != owner and u not in before and extras._shared_to(lst, u)]
+            if new:
+                from .offers import async_notify_watch_shared
+
+                owner_user = await hass.auth.async_get_user(owner)
+                hass.async_create_task(async_notify_watch_shared(hass, owner_user.name if owner_user else "", lst["name"], new))
+        if list_id and ("membership" in msg or "mute" in msg):
+            extras.set_watch_membership(user_id, list_id, state=msg.get("membership"), mute=msg.get("mute"))
+            if msg.get("membership") == "hidden":
+                list_id = None  # ausgeblendet: danach die eigene Standard-Liste zeigen
         if list_id and (msg.get("rename") is not None or msg.get("make_default") or msg.get("delete_list")):
-            extras.change_watch_list(user_id, list_id, name=msg.get("rename"), default=bool(msg.get("make_default")), delete=bool(msg.get("delete_list")))
+            extras.change_watch_list(user_id, list_id, name=msg.get("rename"), default=bool(msg.get("make_default")),
+                                     delete=bool(msg.get("delete_list")), admin=admin)
             if msg.get("delete_list"):
                 list_id = None
     except ValueError as err:
         connection.send_error(msg["id"], "invalid", str(err))
         return
-    names = list(msg["names"]) if "names" in msg else list(extras.watch_list(user_id, list_id)["names"])
-    if msg.get("add"):
-        names.append(msg["add"])
-    if msg.get("remove"):
-        names = [n for n in names if n.lower() != msg["remove"].strip().lower()]
+    names = list(msg["names"]) if "names" in msg else None
+    if msg.get("add") or msg.get("remove"):
+        names = names if names is not None else list(extras.watch_list(user_id, list_id)["names"])
+        if msg.get("add"):
+            names.append(msg["add"])
+        if msg.get("remove"):
+            names = [n for n in names if n.lower() != msg["remove"].strip().lower()]
     settings = {k: msg[k] for k in ("notify", "targets", "show_all") if k in msg}
     extras.set_user_watch(user_id, list_id, names, settings or None)
-    if settings.get("notify"):
+    if settings.get("notify") or msg.get("membership") == "kept" or msg.get("mute") is False:
         from .offers import async_check_watch
 
         await async_check_watch(hass)

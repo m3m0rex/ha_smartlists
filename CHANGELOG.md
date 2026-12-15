@@ -4,6 +4,19 @@ All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [4.3.0] – 2026-12-15
+
+### Added
+- **Shared watch lists** (feature request #3). A watch list can be shared with everyone in the household or with
+  chosen people (in the SmartDiscounts card 1.5: 👥 next to the watch list). They see it under their watch lists, can
+  add and remove products and are notified about offers – each at their own notification targets.
+  - The first time, they choose **Keep** or **Hide**; until they keep it, it sends them nothing.
+  - Notifications can be switched off per shared list; hidden lists can be brought back at any time.
+  - A shared list you kept can be your standard list (★), so new products go there.
+  - Only the person who created the list (or an admin) can rename, share or delete it; they see who hid it.
+  - New members get a message "Anna shared “Party” with you" at their own notification targets (only if they
+    have watch list notifications switched on).
+
 ## [4.2.0] – 2026-12-15
 
 ### Added

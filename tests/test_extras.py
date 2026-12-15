@@ -602,3 +602,86 @@ def test_repair_for_installs_where_everyone_inherited_the_targets():
     assert ex.watch_users["ben"]["notify"] is False and ex.watch_users["ben"]["targets"] == []
     assert ex.watch_users["cara"]["targets"][0]["id"] == "notify.mobile_app_cara"                       # selbst gewählt: bleibt
     assert ex.repair_watch_targets({"admin"}) == []                                                       # nur einmal
+
+
+def test_shared_watch_list():
+    """Feature-Wunsch #3: Anna teilt eine Merkliste. Ben und Carla sehen sie, dürfen Produkte ändern, aber nicht
+    umbenennen oder löschen. Benachrichtigt wird nur, wer sie behalten und nicht stummgeschaltet hat."""
+    import pytest
+
+    from smartlists.extras import Extras
+
+    ex = Extras(None)
+    ex.set_user_watch("anna", None, ["Kaffee"])
+    party = ex.add_watch_list("anna", "Party")
+    ex.set_user_watch("anna", party, ["Chips"])
+    ex.watch_user("ben"); ex.watch_user("carla"); ex.watch_user("dora")
+    sid = ex.watch_shared_id("anna", party)
+    assert ex.watch_shared_with("ben") == [] and ex.watch_list("ben", sid)["name"] != "Party"   # noch nicht geteilt
+    with pytest.raises(ValueError):
+        ex.share_watch_list("ben", sid, to_all=True, users=[])                                  # nur die Besitzerin
+    ex.share_watch_list("anna", party, to_all=False, users=["ben", "carla", "anna"])
+    assert ex.watch_shared_with("dora") == []                                                   # Dora nicht
+    assert [lst["name"] for _, lst in ex.watch_shared_with("ben")] == ["Party"]
+    # noch nicht behalten: sichtbar, aber keine Benachrichtigung
+    assert ex.watch_member(ex.watch_list("ben", sid), "ben") == {"state": "pending", "mute": False}
+    assert "Chips" not in ex.watch_terms("ben")
+    ex.set_watch_membership("ben", sid, state="kept")
+    ex.set_watch_membership("carla", sid, state="kept", mute=True)
+    assert "Chips" in ex.watch_terms("ben") and "Chips" not in ex.watch_terms("carla")
+    # Ben fügt hinzu – es landet in Annas Liste
+    ex.set_user_watch("ben", sid, ["Chips", "Cola"])
+    assert ex.watch_list("anna", party)["names"] == ["Chips", "Cola"]
+    assert ex.watch_view("ben", sid) == (sid, [{"name": "Chips", "list": sid}, {"name": "Cola", "list": sid}])
+    assert {"name": "Cola", "list": sid} in ex.watch_items("ben")
+    # Ben macht die geteilte Liste zu seiner Standard-Liste: ohne Angabe einer Liste landet Neues dort
+    ex.change_watch_list("ben", sid, default=True)
+    assert ex.watch_list("ben")["name"] == "Party"
+    ex.set_user_watch("ben", None, [*ex.watch_list("ben")["names"], "Eis"])
+    assert "Eis" in ex.watch_list("anna", party)["names"]
+    # umbenennen / löschen: nur Besitzerin oder ein Admin
+    with pytest.raises(ValueError):
+        ex.change_watch_list("ben", sid, name="Meins")
+    ex.change_watch_list("ben", sid, name="Feier", admin=True)
+    assert ex.watch_list("anna", party)["name"] == "Feier"
+    # Ausblenden setzt die Standard-Liste zurück auf die eigene
+    ex.change_watch_list("carla", sid, default=True)
+    # Carla blendet aus: weg aus ihren Listen, keine Benachrichtigung
+    ex.set_watch_membership("carla", sid, state="hidden")
+    assert ex.watch_member(ex.watch_list("anna", party), "carla")["state"] == "hidden"
+    assert all(x["list"] != sid for x in ex.watch_items("carla"))
+    assert ex.watch_user("carla")["default"] != sid and ex.watch_list("carla")["name"] != "Feier"
+    with pytest.raises(ValueError):
+        ex.set_watch_membership("anna", party, state="hidden")                                  # eigene Liste
+    # nicht mehr geteilt: Ben sieht sie nicht mehr, bekommt nichts mehr
+    ex.share_watch_list("anna", party, to_all=False, users=[])
+    assert ex.watch_shared_with("ben") == [] and "Cola" not in ex.watch_terms("ben")
+    # mit allen im Haushalt
+    ex.share_watch_list("anna", party, to_all=True, users=[])
+    assert [o for o, _ in ex.watch_shared_with("dora")] == ["anna"]
+
+
+def test_invitation_to_a_shared_watch_list_goes_to_own_targets(monkeypatch):
+    """Neu eingeladen: Nachricht an die eigenen Ziele – nur wer Benachrichtigungen an hat; „In Home Assistant“ nur Admins."""
+    import types
+
+    from smartlists import offers
+    from smartlists.const import DOMAIN
+    from smartlists.extras import Extras
+
+    ex = Extras(None)
+    ex.watch_users = {"ben": {"lists": [], "notify": True, "targets": [{"id": "notify.mobile_app_ben", "kind": "service"}, {"id": "persistent_notification", "kind": "hass"}]},
+                      "carla": {"lists": [], "notify": False, "targets": [{"id": "notify.mobile_app_carla", "kind": "service"}]}}
+    sent = []
+
+    async def send(hass, targets, message, tag, title=None):
+        sent.append(([t["id"] for t in targets], message, title))
+
+    async def admins(hass, ids):
+        return set()
+
+    monkeypatch.setattr(offers, "_watch_send", send)
+    monkeypatch.setattr(offers, "_admin_ids", admins)
+    hass = types.SimpleNamespace(data={DOMAIN: {"extras": ex}}, config=types.SimpleNamespace(language="de"))
+    asyncio.run(offers.async_notify_watch_shared(hass, "Anna", "Party", ["ben", "carla", "dora"]))
+    assert sent == [(["notify.mobile_app_ben"], "Anna hat „Party“ mit dir geteilt. Unter Merkliste: Behalten oder Ausblenden.", "👥 Geteilte Merkliste")]

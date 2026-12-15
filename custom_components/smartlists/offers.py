@@ -324,10 +324,10 @@ def _watch_lines(fresh: list[tuple[str, dict[str, Any]]]) -> str:
     return "\n".join(lines)
 
 
-async def _watch_send(hass: HomeAssistant, targets: list[dict[str, Any]], message: str, tag: str) -> None:
+async def _watch_send(hass: HomeAssistant, targets: list[dict[str, Any]], message: str, tag: str, title: str | None = None) -> None:
     from .notify import async_get_notifier
 
-    title = "🏷️ Angebot für deine Merkliste"
+    title = title or "🏷️ Angebot für deine Merkliste"
     for target in targets:
         try:
             if target.get("kind") == "hass":
@@ -369,7 +369,8 @@ async def async_check_watch(hass: HomeAssistant) -> int:
     admins = await _admin_ids(hass, list(extras.watch_users))
     extras.repair_watch_targets(admins)
     for user_id, user in list(extras.watch_users.items()):
-        terms = list(dict.fromkeys(n for lst in user.get("lists") or [] for n in lst.get("names") or []))
+        # eigene Listen und geteilte, die er behalten (und nicht stummgeschaltet) hat
+        terms = extras.watch_terms(user_id)
         if not user.get("notify") or not terms:
             continue
         if offers is None:
@@ -391,6 +392,25 @@ async def async_check_watch(hass: HomeAssistant) -> int:
     extras.mark_watch_seen([_key(term, o) for term, o in fresh])
     await _watch_send(hass, extras.watch_settings.get("targets") or [], _watch_lines(fresh), "smartlists_watch")
     return len(fresh)
+
+
+async def async_notify_watch_shared(hass: HomeAssistant, owner_name: str, list_name: str, user_ids: list[str]) -> None:
+    """Neu eingeladen: „Anna hat „Party“ mit dir geteilt“ – an die eigenen Ziele jedes Eingeladenen (wie seine
+    Angebots-Benachrichtigungen; wer sie ausgeschaltet hat, bekommt auch das nicht)."""
+    extras = hass.data.get(DOMAIN, {}).get("extras")
+    if extras is None:
+        return
+    de = str(hass.config.language).startswith("de")
+    title = "👥 Geteilte Merkliste" if de else "👥 Shared watch list"
+    text = (f"{owner_name} hat „{list_name}“ mit dir geteilt. Unter Merkliste: Behalten oder Ausblenden." if de
+            else f"{owner_name} shared “{list_name}” with you. Under Watch list: keep or hide it.")
+    admins = await _admin_ids(hass, user_ids)
+    for user_id in user_ids:
+        user = extras.watch_users.get(user_id) or {}
+        if not user.get("notify"):
+            continue
+        targets = [t for t in user.get("targets") or [] if t.get("kind") != "hass" or user_id in admins]
+        await _watch_send(hass, targets, text, f"smartlists_watch_share_{user_id[:8]}", title)
 
 
 @callback

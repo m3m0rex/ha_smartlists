@@ -1,0 +1,176 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SmartLists instellen",
+        "description": "{count} takenlijsten gevonden. Kies er twee of meer om direct een gecombineerde lijst te maken – of laat leeg en gebruik later “Gecombineerde lijst toevoegen” bij de integratie. De “SmartLists”-kaart en zijbalkpagina zijn direct beschikbaar.",
+        "data": {
+          "combine": "Deze lijsten combineren (optioneel)",
+          "name": "Naam van de gecombineerde lijst",
+          "default_add_entity": "Nieuwe items gaan naar"
+        },
+        "data_description": {
+          "combine": "Bijv. de boodschappenlijsten van meerdere personen."
+        }
+      },
+      "restore": {
+        "title": "Je lijsten herstellen?",
+        "description": "Er is een back-up van {date} gevonden, gemaakt toen SmartLists werd verwijderd: {own} eigen lijsten en {combined} gecombineerde lijsten.\n\nBestand: `{path}`",
+        "data": {
+          "restore": "Lijsten en instellingen herstellen"
+        }
+      },
+      "restore_users": {
+        "title": "Wie is wie?",
+        "description": "Deze back-up komt uit een andere Home Assistant. De {count} gebruikers bestaan hier niet. Kies wie ze nu zijn – lijsten, delingen, volglijsten en notities horen dan weer bij hen. Dezelfde naam is voorgeselecteerd."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "SmartLists is al ingesteld. Voeg gecombineerde lijsten direct toe aan de integratie."
+    },
+    "error": {
+      "combine_two": "Kies minstens twee lijsten – of geen."
+    },
+    "create_entry": {
+      "setup": "SmartLists is klaar. [Open de installatieassistent]({url}) – deze helpt je met lijsten, winkels, notatie, taal en extra's. Je kunt deze later ook starten via Configureren."
+    }
+  },
+  "config_subentries": {
+    "combined_list": {
+      "initiate_flow": {
+        "user": "Gecombineerde lijst"
+      },
+      "entry_type": "Gecombineerde lijst",
+      "step": {
+        "user": {
+          "title": "Gecombineerde lijst aanmaken",
+          "description": "Combineert meerdere takenlijsten tot één gedeelde lijst.",
+          "data": {
+            "name": "Naam van de gecombineerde lijst",
+            "sources": "Te combineren lijsten",
+            "default_add_entity": "Standaardlijst voor nieuwe items",
+            "mode": "Afvinken heeft effect op",
+            "source_label": "Bronlijst tonen in itemnaam",
+            "sort": "Sorteervolgorde",
+            "foreign_entities": "Externe lijsten (alleen afvinken, niet hernoemen/verwijderen)",
+            "source_as_person": "Bronlijst tonen als persoon",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken",
+            "label_show": "Herkomstbadge toont",
+            "label_sources": "Alleen deze bronlijsten tonen een badge"
+          },
+          "data_description": {
+            "sources": "Willekeurige takenlijsten, bijv. boodschappenlijsten van meerdere personen.",
+            "default_add_entity": "Nieuwe items die aan de gecombineerde lijst worden toegevoegd gaan hierheen. Leeg = toevoegen uitgeschakeld.",
+            "mode": "Tweerichtingsverkeer: afvinken schrijft naar de bronlijst. Lokaal: vinkjes blijven alleen in de gecombineerde lijst.",
+            "foreign_entities": "Lijsten van anderen die je alleen mag afvinken.",
+            "source_as_person": "Items uit bijv. todo.peter krijgen de badge 👤 Peter – zoals *Peter in de naam. Vulwoorden zoals “boodschappenlijst” worden weggelaten.",
+            "owner": "“—” = zichtbaar en bewerkbaar voor iedereen (zoals voorheen). Met een eigenaar zien alleen zij, beheerders en de hier gedeelde personen de lijst – in kaart, pagina, app en Assist.",
+            "label_show": "Lijst: naam van de bronlijst. Eigenaar: eigenaar van de bronlijst. Eigenaar + lijst: “Eigenaar Lijst”. Bronlijsten zonder eigenaar (Local To-do, boodschappenlijst …) tonen altijd de lijstnaam.",
+            "label_sources": "Leeg = alle bronlijsten."
+          }
+        },
+        "reconfigure": {
+          "title": "Gecombineerde lijst bewerken",
+          "data": {
+            "name": "Naam van de gecombineerde lijst",
+            "sources": "Te combineren lijsten",
+            "default_add_entity": "Standaardlijst voor nieuwe items",
+            "mode": "Afvinken heeft effect op",
+            "source_label": "Bronlijst tonen in itemnaam",
+            "sort": "Sorteervolgorde",
+            "foreign_entities": "Externe lijsten (alleen afvinken, niet hernoemen/verwijderen)",
+            "source_as_person": "Bronlijst tonen als persoon",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken",
+            "label_show": "Herkomstbadge toont",
+            "label_sources": "Alleen deze bronlijsten tonen een badge"
+          },
+          "data_description": {
+            "sources": "Willekeurige takenlijsten, bijv. boodschappenlijsten van meerdere personen.",
+            "default_add_entity": "Nieuwe items die aan de gecombineerde lijst worden toegevoegd gaan hierheen. Leeg = toevoegen uitgeschakeld.",
+            "mode": "Tweerichtingsverkeer: afvinken schrijft naar de bronlijst. Lokaal: vinkjes blijven alleen in de gecombineerde lijst.",
+            "foreign_entities": "Lijsten van anderen die je alleen mag afvinken.",
+            "source_as_person": "Items uit bijv. todo.peter krijgen de badge 👤 Peter – zoals *Peter in de naam. Vulwoorden zoals “boodschappenlijst” worden weggelaten.",
+            "owner": "“—” = zichtbaar en bewerkbaar voor iedereen (zoals voorheen). Met een eigenaar zien alleen zij, beheerders en de hier gedeelde personen de lijst – in kaart, pagina, app en Assist.",
+            "label_show": "Lijst: naam van de bronlijst. Eigenaar: eigenaar van de bronlijst. Eigenaar + lijst: “Eigenaar Lijst”. Bronlijsten zonder eigenaar (Local To-do, boodschappenlijst …) tonen altijd de lijstnaam.",
+            "label_sources": "Leeg = alle bronlijsten."
+          }
+        }
+      },
+      "error": {
+        "no_sources": "Selecteer minstens één lijst.",
+        "nested_combined_list": "Gecombineerde lijsten kunnen niet worden genest.",
+        "default_not_in_sources": "De standaardlijst moet een van de geselecteerde lijsten zijn.",
+        "foreign_not_in_sources": "Externe lijsten moeten hierboven ook geselecteerd zijn.",
+        "default_is_foreign": "Een externe lijst kan niet de standaardlijst zijn.",
+        "labels_not_in_sources": "Kies alleen lijsten die hierboven als bron zijn geselecteerd."
+      },
+      "abort": {
+        "reconfigure_successful": "Opgeslagen."
+      }
+    },
+    "own_list": {
+      "initiate_flow": {
+        "user": "Eigen lijst"
+      },
+      "entry_type": "Eigen lijst",
+      "step": {
+        "user": {
+          "title": "Eigen lijst",
+          "description": "Een lijst die door SmartLists zelf wordt opgeslagen. De eigenaar en beheerders mogen alles; bewerken = items toevoegen/wijzigen/verwijderen, afvinken = alleen afvinken, bekijken = alleen bekijken. Let op: de ingebouwde takenweergave van Home Assistant toont elke lijst aan iedereen – deze is verborgen in de SmartLists-kaart, pagina en app.",
+          "data": {
+            "name": "Naam",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken"
+          }
+        },
+        "reconfigure": {
+          "title": "Eigen lijst bewerken",
+          "description": "Een lijst die door SmartLists zelf wordt opgeslagen. De eigenaar en beheerders mogen alles; bewerken = items toevoegen/wijzigen/verwijderen, afvinken = alleen afvinken, bekijken = alleen bekijken. Let op: de ingebouwde takenweergave van Home Assistant toont elke lijst aan iedereen – deze is verborgen in de SmartLists-kaart, pagina en app.",
+          "data": {
+            "name": "Naam",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken"
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Opgeslagen."
+      }
+    },
+    "own_lists": {
+      "initiate_flow": {
+        "user": "Eigen lijst"
+      },
+      "entry_type": "Opgeslagen door SmartLists",
+      "step": {
+        "user": {
+          "title": "Eigen lijst",
+          "description": "Een lijst die door SmartLists zelf wordt opgeslagen. De eigenaar en beheerders mogen alles; bewerken = items toevoegen/wijzigen/verwijderen, afvinken = alleen afvinken, bekijken = alleen bekijken. Let op: de ingebouwde takenweergave van Home Assistant toont elke lijst aan iedereen – deze is verborgen in de SmartLists-kaart, pagina en app.",
+          "data": {
+            "name": "Naam",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken"
+          }
+        },
+        "reconfigure": {
+          "title": "Eigen lijsten bewerken",
+          "description": "Welke lijst wil je bewerken?",
+          "data": {
+            "list": "Lijst"
+          }
+        },
+        "edit": {
+          "title": "Lijst “{list}” bewerken",
+          "description": "Een lijst die door SmartLists zelf wordt opgeslagen. De eigenaar en beheerders mogen alles; bewerken = items toevoegen/wijzigen/verwijderen, afvinken = alleen afvinken, bekijken = alleen bekijken. Let op:

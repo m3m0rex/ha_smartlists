@@ -369,7 +369,7 @@ const STYLE = `
   .menu .mi svg { color:var(--secondary-text-color); flex:none; } .menu .mi.danger svg { color:inherit; }
   .menu .mgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:2px; }
   .menu .empty { padding:12px; }
-  .backdrop { position:fixed; inset:0; z-index:7; padding-bottom:env(safe-area-inset-bottom,0px); box-sizing:border-box; }
+  .backdrop { position:fixed; inset:0; z-index:7; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); box-sizing:border-box; }
   .menu.fix { position:fixed; right:auto; margin:0; max-width:none; overflow:auto; overscroll-behavior:contain; box-sizing:border-box; }
 
   /* Einkaufsmodus */

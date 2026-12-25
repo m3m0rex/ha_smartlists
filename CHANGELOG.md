@@ -4,6 +4,13 @@ All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [4.3.2] – 2026-12-25
+
+### Fixed
+- **Menu on long press no longer reaches into the dashboard title** (#11). When there is room neither below nor
+  above an item, the menu now opens on the side with more room, below Home Assistant's top bar, and scrolls – the
+  item itself stays visible.
+
 ## [4.3.1] – 2026-12-25
 
 ### Fixed

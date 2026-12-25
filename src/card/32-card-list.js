@@ -407,8 +407,11 @@
   _placeMenu(menu, back, row) {
     const vv = window.visualViewport;
     const vh = vv ? vv.height : window.innerHeight, vw = vv ? vv.width : window.innerWidth;
-    const safe = parseFloat(getComputedStyle(back).paddingBottom) || 0;
-    const gapT = 8, gapB = 16 + safe;
+    const cs = getComputedStyle(back);
+    const safe = parseFloat(cs.paddingBottom) || 0;
+    // 4.3.2: nicht unter die Kopfleiste von Home Assistant (Dashboard-Titel), solange sie im Bild ist
+    const head = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 0;
+    const gapT = Math.max(8, (parseFloat(cs.paddingTop) || 0) + 8, Math.min(head, 120) + 8), gapB = 16 + safe;
     const card = this.shadowRoot.querySelector("ha-card") || this;
     const cr = card.getBoundingClientRect();
     const w = Math.min(340, Math.max(220, cr.width - 32), vw - 16);
@@ -421,7 +424,14 @@
     if (!rr) top = (vh - mh) / 2;
     else if (rr.bottom - 4 + mh <= vh - gapB) top = rr.bottom - 4;
     else if (rr.top + 4 - mh >= gapT) top = rr.top + 4 - mh;
-    else top = vh - gapB - mh;
+    else {
+      // passt weder darunter noch darüber: auf die größere Seite, dort mit eigener Laufleiste – die Zeile bleibt sichtbar
+      const below = vh - gapB - (rr.bottom - 4), above = rr.top + 4 - gapT;
+      if (Math.max(below, above) >= 200) {
+        menu.style.maxHeight = `${Math.round(Math.max(below, above))}px`;
+        top = below >= above ? rr.bottom - 4 : gapT;
+      } else top = vh - gapB - menu.offsetHeight;
+    }
     menu.style.top = `${Math.round(Math.max(gapT, top))}px`;
   }
   _renderMenu() {

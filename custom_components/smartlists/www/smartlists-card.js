@@ -46,7 +46,7 @@ const ICON = {
 };
 
 // Wird beim Release mit manifest.json hochgezählt; weicht sie von der Integration ab, ist die Karte im Browser-Cache veraltet
-const CARD_VERSION = "4.3.1";
+const CARD_VERSION = "4.3.2";
 // Fehlgeschlagene Server-Aufrufe, die die Oberfläche nicht aufhalten sollen: wenigstens in der Browser-Konsole zeigen
 const slWarn = (what, err) => { try { console.warn(`SmartLists: ${what} failed –`, (err && err.message) || err); } catch (e) { /* */ } };
 const SORT_MODES = ["category", "alpha", "added", "list"];
@@ -1302,7 +1302,7 @@ const STYLE = `
   .menu .mi svg { color:var(--secondary-text-color); flex:none; } .menu .mi.danger svg { color:inherit; }
   .menu .mgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:2px; }
   .menu .empty { padding:12px; }
-  .backdrop { position:fixed; inset:0; z-index:7; padding-bottom:env(safe-area-inset-bottom,0px); box-sizing:border-box; }
+  .backdrop { position:fixed; inset:0; z-index:7; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); box-sizing:border-box; }
   .menu.fix { position:fixed; right:auto; margin:0; max-width:none; overflow:auto; overscroll-behavior:contain; box-sizing:border-box; }
 
   /* Einkaufsmodus */
@@ -2597,8 +2597,11 @@ class SmartListsCard extends HTMLElement {
   _placeMenu(menu, back, row) {
     const vv = window.visualViewport;
     const vh = vv ? vv.height : window.innerHeight, vw = vv ? vv.width : window.innerWidth;
-    const safe = parseFloat(getComputedStyle(back).paddingBottom) || 0;
-    const gapT = 8, gapB = 16 + safe;
+    const cs = getComputedStyle(back);
+    const safe = parseFloat(cs.paddingBottom) || 0;
+    // 4.3.2: nicht unter die Kopfleiste von Home Assistant (Dashboard-Titel), solange sie im Bild ist
+    const head = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 0;
+    const gapT = Math.max(8, (parseFloat(cs.paddingTop) || 0) + 8, Math.min(head, 120) + 8), gapB = 16 + safe;
     const card = this.shadowRoot.querySelector("ha-card") || this;
     const cr = card.getBoundingClientRect();
     const w = Math.min(340, Math.max(220, cr.width - 32), vw - 16);
@@ -2611,7 +2614,14 @@ class SmartListsCard extends HTMLElement {
     if (!rr) top = (vh - mh) / 2;
     else if (rr.bottom - 4 + mh <= vh - gapB) top = rr.bottom - 4;
     else if (rr.top + 4 - mh >= gapT) top = rr.top + 4 - mh;
-    else top = vh - gapB - mh;
+    else {
+      // passt weder darunter noch darüber: auf die größere Seite, dort mit eigener Laufleiste – die Zeile bleibt sichtbar
+      const below = vh - gapB - (rr.bottom - 4), above = rr.top + 4 - gapT;
+      if (Math.max(below, above) >= 200) {
+        menu.style.maxHeight = `${Math.round(Math.max(below, above))}px`;
+        top = below >= above ? rr.bottom - 4 : gapT;
+      } else top = vh - gapB - menu.offsetHeight;
+    }
     menu.style.top = `${Math.round(Math.max(gapT, top))}px`;
   }
   _renderMenu() {

@@ -31,6 +31,21 @@ const { serve } = require("./serve");
     };
     await check(rows[rows.length - 1], "letzte Zeile");
     await check(rows[0], "erste Zeile");
+    // 4.3.2: Kopfleiste von Home Assistant (56 px) – das Menü darf nicht darunter, und die Zeile bleibt sichtbar
+    c.style.setProperty("--header-height", "56px");
+    for (const frac of [0.3, 0.45, 0.55, 0.7]) {
+      const row = rows[Math.floor(rows.length / 2)];
+      window.scrollTo(0, 0); await wait(30);
+      window.scrollBy(0, row.getBoundingClientRect().top - innerHeight * frac); await wait(50);
+      const it0 = c._data.items.find((i) => row.textContent.includes(i.name));
+      await c._openMenu(it0, row, "main"); await wait(120);
+      const mr = c.shadowRoot.querySelector(".menu.fix").getBoundingClientRect(), rr = row.getBoundingClientRect();
+      if (mr.top < 63) bad.push(`Kopfleiste (${frac}): Menü beginnt bei ${Math.round(mr.top)}`);
+      if (mr.bottom > innerHeight - 8) bad.push(`Kopfleiste (${frac}): Menü ragt unten raus`);
+      if (mr.top < rr.bottom - 6 && mr.bottom > rr.top + 6) bad.push(`Kopfleiste (${frac}): Menü verdeckt die Zeile`);
+      c._closeMenu();
+    }
+    c.style.removeProperty("--header-height");
     // #12: hängengebliebenes Ziehen wird beim Schließen aufgeräumt
     rows[1].classList.add("dragging");
     const it = c._data.items.find((i) => rows[1].textContent.includes(i.name));

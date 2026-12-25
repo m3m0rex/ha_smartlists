@@ -46,7 +46,7 @@ const ICON = {
 };
 
 // Wird beim Release mit manifest.json hochgezählt; weicht sie von der Integration ab, ist die Karte im Browser-Cache veraltet
-const CARD_VERSION = "4.3.0";
+const CARD_VERSION = "4.3.1";
 // Fehlgeschlagene Server-Aufrufe, die die Oberfläche nicht aufhalten sollen: wenigstens in der Browser-Konsole zeigen
 const slWarn = (what, err) => { try { console.warn(`SmartLists: ${what} failed –`, (err && err.message) || err); } catch (e) { /* */ } };
 const SORT_MODES = ["category", "alpha", "added", "list"];
@@ -1302,7 +1302,8 @@ const STYLE = `
   .menu .mi svg { color:var(--secondary-text-color); flex:none; } .menu .mi.danger svg { color:inherit; }
   .menu .mgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:2px; }
   .menu .empty { padding:12px; }
-  .backdrop { position:fixed; inset:0; z-index:7; }
+  .backdrop { position:fixed; inset:0; z-index:7; padding-bottom:env(safe-area-inset-bottom,0px); box-sizing:border-box; }
+  .menu.fix { position:fixed; right:auto; margin:0; max-width:none; overflow:auto; overscroll-behavior:contain; box-sizing:border-box; }
 
   /* Einkaufsmodus */
   .shopbtn.on { color:var(--text-primary-color,#fff); background:var(--sl-accent); }
@@ -2230,7 +2231,10 @@ class SmartListsCard extends HTMLElement {
     // die Zeile kann einen neueren Stand der Liste überleben (_rowK) – deshalb immer den aktuellen nehmen
     const self = this, d = { get items() { return (self._data || d0).items; }, get type() { return (self._data || d0).type; }, get permissions() { return (self._data || d0).permissions; } };
     row.setAttribute("draggable", "true");
+    // 4.3.1: Am Smartphone startet langes Drücken sonst auch ein Ziehen des Browsers – die Zeile blieb danach blass (#12)
+    row.addEventListener("pointerdown", (e) => { this._pointerType = e.pointerType; }, true);
     row.addEventListener("dragstart", (e) => {
+      if (this._pointerType === "touch") { e.preventDefault(); return; }
       SL_DRAG = { entity: this._config.entity, uid: it.uid, name: it.name, canRemove: !!it.permissions.delete };
       try { e.dataTransfer.effectAllowed = "copyMove"; e.dataTransfer.setData("text/plain", it.text || it.name); } catch (err) { /* */ }
       row.classList.add("dragging");
@@ -2582,17 +2586,44 @@ class SmartListsCard extends HTMLElement {
     }
     this._renderMenu();
   }
-  _closeMenu() { this._menu = null; this._renderMenu(); }
+  _closeMenu() {
+    this._menu = null; this._renderMenu();
+    // falls doch ein Ziehen hängen geblieben ist: Zeilen wieder normal (#12)
+    if (SL_DRAG && SL_DRAG.entity === this._config.entity) SL_DRAG = null;
+    if (this._listEl) this._listEl.querySelectorAll(".row.dragging").forEach((r) => r.classList.remove("dragging"));
+  }
+  // 4.3.1: Menü im sichtbaren Bereich – unter der Zeile, sonst darüber, sonst so hoch wie möglich mit eigener
+  // Laufleiste; unten Abstand zur Navigationsleiste des Smartphones (#11, Samsung)
+  _placeMenu(menu, back, row) {
+    const vv = window.visualViewport;
+    const vh = vv ? vv.height : window.innerHeight, vw = vv ? vv.width : window.innerWidth;
+    const safe = parseFloat(getComputedStyle(back).paddingBottom) || 0;
+    const gapT = 8, gapB = 16 + safe;
+    const card = this.shadowRoot.querySelector("ha-card") || this;
+    const cr = card.getBoundingClientRect();
+    const w = Math.min(340, Math.max(220, cr.width - 32), vw - 16);
+    menu.style.width = `${w}px`;
+    menu.style.left = `${Math.round(Math.min(Math.max(8, cr.left + (cr.width - w) / 2), vw - w - 8))}px`;
+    menu.style.maxHeight = `${Math.round(vh - gapT - gapB)}px`;
+    const mh = menu.offsetHeight;
+    const rr = row && row.isConnected ? row.getBoundingClientRect() : null;
+    let top;
+    if (!rr) top = (vh - mh) / 2;
+    else if (rr.bottom - 4 + mh <= vh - gapB) top = rr.bottom - 4;
+    else if (rr.top + 4 - mh >= gapT) top = rr.top + 4 - mh;
+    else top = vh - gapB - mh;
+    menu.style.top = `${Math.round(Math.max(gapT, top))}px`;
+  }
   _renderMenu() {
     const el = this._menuEl;
     if (!el) return;
     const m = this._menu;
+    if (this._menuWatch) { this._menuWatch(); this._menuWatch = null; }
     if (!m) return fill(el, );
     const t = this._t;
     const it = m.it;
     const p = it.permissions;
     const d = this._data;
-    const top = Math.max(8, m.row.offsetTop + m.row.offsetHeight - 4);
     const head = (title, back) => h("div", { class: "mh" },
       back ? iconBtn(ICON.back, t.cancel, () => this._openMenu(it, m.row, "main")) : null,
       h("span", {}, title), iconBtn(ICON.close, t.cancel, () => this._closeMenu()));
@@ -2727,8 +2758,17 @@ class SmartListsCard extends HTMLElement {
         await this._load();
       }, c.id === it.category ? "sel" : "")))];
     }
-    fill(el, h("div", { class: "backdrop", onclick: () => this._closeMenu() }),
-      h("div", { class: "menu", role: "menu", style: `top:${top}px` }, body));
+    const back = h("div", { class: "backdrop", onclick: () => this._closeMenu() });
+    const menu = h("div", { class: "menu fix", role: "menu" }, body);
+    fill(el, back, menu);
+    const place = () => { if (menu.isConnected) this._placeMenu(menu, back, m.row); };
+    place();
+    // nachladende Inhalte (Verlauf, Preise) und Blättern der Seite: Menü neu ausrichten
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+    if (ro) ro.observe(menu);
+    const vv = window.visualViewport;
+    window.addEventListener("scroll", place, true); if (vv) vv.addEventListener("resize", place);
+    this._menuWatch = () => { if (ro) ro.disconnect(); window.removeEventListener("scroll", place, true); if (vv) vv.removeEventListener("resize", place); };
   }
 
   /* ---------------- Angebote aus der App ----------------

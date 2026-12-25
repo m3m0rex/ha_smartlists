@@ -4,6 +4,15 @@ All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [4.3.1] – 2026-12-25
+
+### Fixed
+- **Menu on long press stays on screen** (#11). For an item at the end of the list it no longer reaches over the
+  next card or under the phone's navigation bar (e.g. Samsung): it opens above the item when there is no room below,
+  and a long menu gets its own scroll bar.
+- **Items no longer stay greyed out after the menu** (#12). On phones a long press also started the browser's drag,
+  and the item stayed faded until the page was reloaded.
+
 ## [4.3.0] – 2026-12-15
 
 ### Added

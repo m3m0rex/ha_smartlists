@@ -15,15 +15,15 @@ def test_card_is_built_from_parts():
 
 
 def test_language_files_complete():
-    """Je Sprache eine Datei in src/lang/card/ – die sechs mitgelieferten sind vollständig und kennen nichts Fremdes."""
+    """Je Sprache eine Datei in src/lang/card/ – die mitgelieferten sind vollständig und kennen nichts Fremdes."""
     import json
 
     files = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "src" / "lang" / "card").glob("*.json")}
-    assert {"de", "en", "fr", "es", "it", "pl"} <= set(files)
+    assert {"de", "en", "fr", "es", "it", "pl", "nl"} <= set(files)
     for lang, texts in files.items():
         assert all(isinstance(v, str) for v in texts.values()), lang
         assert not set(texts) - set(files["de"]), (lang, set(texts) - set(files["de"]))
-        if lang in ("de", "en", "fr", "es", "it", "pl"):
+        if lang in ("de", "en", "fr", "es", "it", "pl", "nl"):
             assert set(texts) == set(files["de"]), (lang, set(files["de"]) - set(texts))
 
 

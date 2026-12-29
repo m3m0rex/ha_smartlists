@@ -1184,7 +1184,7 @@
   _langSection() {
     const t = this._t;
     const status = h("span", { class: "ok2" });
-    const names = { auto: t.ui_lang_auto, de: "Deutsch", en: "English", fr: "Français", es: "Español", it: "Italiano", pl: "Polski" };
+    const names = { auto: t.ui_lang_auto, de: "Deutsch", en: "English", fr: "Français", es: "Español", it: "Italiano", pl: "Polski", nl: "Nederlands" };
     const cur = (this._userUi && this._userUi.ui_language) || "auto";
     const pick = async (v) => {
       try {

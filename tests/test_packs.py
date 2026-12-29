@@ -5,7 +5,7 @@ from smartlists.categories import CATEGORY_IDS, build_index, load_builtin_packs,
 
 def test_builtin_packs_valid():
     packs = load_builtin_packs()
-    assert {"de", "en", "fr", "es", "it", "pl"} <= set(packs)
+    assert {"de", "en", "fr", "es", "it", "pl", "nl"} <= set(packs)
     assert len(packs["de"]["terms"]) > 6000
     for pid, pack in packs.items():
         assert len(pack["terms"]) >= 300, pid
@@ -19,6 +19,13 @@ def test_starter_packs_guess():
     assert build_index([packs["es"]], "es").guess("Leche de avena") == "kuehlung"
     assert build_index([packs["it"]], "it").guess("Cibo per gatti") == "tierbedarf"
     assert build_index([packs["pl"]], "pl").guess("Masło") == "kuehlung"
+    nl = build_index([packs["nl"]], "nl")
+    assert nl.guess("Havermelk") == "kuehlung"
+    assert nl.guess("2 Bananen") == "obst_gemuese"
+    assert nl.guess("Melkchocolade") == "suessigkeiten"
+    assert nl.guess("Wc-papier") == "haushalt"
+    assert nl.guess("Kattenvoer") == "tierbedarf"
+    assert nl.label("tiefkuehl") == "❄️ Diepvries"
 
 
 def test_first_pack_wins_and_labels():

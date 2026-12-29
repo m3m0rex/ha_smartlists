@@ -75,7 +75,7 @@ statistics and expenses · shopping **dashboard with one sub-page per list** · 
 - **Show source**: `Milk · Anna` or `[Anna] Milk`, or off.
 - **Sorting**: by list, by shopping category, open first, or alphabetical. Category detection uses
   **keyword packs**: built in are German (the app's pack, 6,500 terms, 1,049 products) plus starter
-  packs for English, French, Spanish, Italian and Polish (about 400 terms each). Several packs can be
+  packs for English, French, Spanish, Italian, Polish and Dutch (about 400 terms each). Several packs can be
   active at once, and admins can **upload their own packs** (JSON) in the card's gear menu →
   *Global* → *Categories*.
 - Attributes for dashboards and automations: `open_items`, `completed_items`, `open_by_category`,

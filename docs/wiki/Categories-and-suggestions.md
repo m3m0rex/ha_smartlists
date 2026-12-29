@@ -32,6 +32,7 @@ A pack maps keywords to the 12 fixed categories. Built in:
 |---|---|---|
 | German – HA SmartLists app | ~6,500 | 1,049 (with usual unit) |
 | English / French / Spanish / Italian / Polish – starter packs | ~360–410 each | ~200 each |
+| Dutch – starter pack | ~640 | ~260 |
 
 By default the pack in Home Assistant's language is active (German if there is none). Admins manage
 packs in the general settings → **Global → Categories** (activate packs, add or remove keywords, create a pack,

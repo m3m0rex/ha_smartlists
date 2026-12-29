@@ -4,6 +4,16 @@ All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [4.4.0] – 2026-12-29
+
+### Added
+- **Dutch (Nederlands)**: card, settings, sidebar page, setup dialogs, share page, notifications, reminders and
+  Assist sentences are now available in Dutch. With the UI language on *Automatic* Dutch Home Assistant
+  installations switch to it by themselves; a language chosen explicitly stays as it is.
+- **Dutch starter keyword pack** (~640 terms, ~260 products) for category detection. It is switched on by default only
+  for new installations in Dutch; existing pack selections and custom packs (including your own Dutch ones) are kept
+  unchanged – enable the built-in pack under ⚙ → *Global* → *Categories* if you want it.
+
 ## [4.3.2] – 2026-12-25
 
 ### Fixed

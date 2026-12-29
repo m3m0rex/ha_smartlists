@@ -31,6 +31,7 @@ _TEXT = {
     "es": ("Notas", "Solo el propietario", "Todo el hogar", "Visible solo para administradores: asigna un propietario", "sin propietario"),
     "it": ("Note", "Solo il proprietario", "Tutta la casa", "Visibile solo agli amministratori – assegna un proprietario", "senza proprietario"),
     "pl": ("Notatki", "Tylko właściciel", "Całe gospodarstwo", "Widoczne tylko dla administratorów – przypisz właściciela", "bez właściciela"),
+    "nl": ("Notities", "Alleen de eigenaar", "Hele huishouden", "Alleen zichtbaar voor beheerders – wijs een eigenaar toe", "geen eigenaar"),
 }
 _PRETTY = "ha smartlists notes"
 

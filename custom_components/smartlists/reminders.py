@@ -20,9 +20,10 @@ _LOGGER = logging.getLogger(__name__)
 INTERVAL = timedelta(minutes=1)
 # Knöpfe in der Benachrichtigung der Companion-App: (Erledigt, Morgen erinnern)
 _ACTIONS = {"de": ("Erledigt", "Morgen erinnern"), "en": ("Done", "Remind me tomorrow"), "fr": ("Fait", "Rappeler demain"),
-            "es": ("Hecho", "Recordar mañana"), "it": ("Fatto", "Ricordamelo domani"), "pl": ("Gotowe", "Przypomnij jutro")}
+            "es": ("Hecho", "Recordar mañana"), "it": ("Fatto", "Ricordamelo domani"), "pl": ("Gotowe", "Przypomnij jutro"),
+            "nl": ("Klaar", "Morgen herinneren")}
 ACTION_DONE, ACTION_LATER = "SMARTLISTS_DONE_", "SMARTLISTS_LATER_"
-_TITLE = {"de": "⏰ Fällig", "en": "⏰ Due", "fr": "⏰ À faire", "es": "⏰ Pendiente", "it": "⏰ In scadenza", "pl": "⏰ Termin"}
+_TITLE = {"de": "⏰ Fällig", "en": "⏰ Due", "fr": "⏰ À faire", "es": "⏰ Pendiente", "it": "⏰ In scadenza", "pl": "⏰ Termin", "nl": "⏰ Te doen"}
 
 
 def message(name: str, list_name: str, due: str) -> str:

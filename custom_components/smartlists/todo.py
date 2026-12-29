@@ -111,6 +111,7 @@ def list_key(subentry: ConfigSubentry) -> str:
 _MODEL = {
     "de": ("Eigene Liste", "Kombiniert aus"), "en": ("Own list", "Combined from"), "fr": ("Liste propre", "Combinée de"),
     "es": ("Lista propia", "Combinada de"), "it": ("Lista propria", "Combinata da"), "pl": ("Własna lista", "Połączona z"),
+    "nl": ("Eigen lijst", "Gecombineerd uit"),
 }
 
 
@@ -121,6 +122,7 @@ _RIGHTS = {
     "es": ("editar", "marcar", "ver", "Solo el propietario", "sin propietario", "Propietario"),
     "it": ("modificare", "spuntare", "vedere", "Solo il proprietario", "senza proprietario", "Proprietario"),
     "pl": ("edycja", "odhaczanie", "podgląd", "Tylko właściciel", "bez właściciela", "Właściciel"),
+    "nl": ("bewerken", "afvinken", "bekijken", "Alleen de eigenaar", "geen eigenaar", "Eigenaar"),
 }
 
 

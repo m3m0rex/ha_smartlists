@@ -49,6 +49,8 @@ _TEXT = {
            "Le tue liste sono salvate: `{path}`\n\nSe configuri di nuovo SmartLists, potrai ripristinarle."),
     "pl": ("SmartLists zostało usunięte",
            "Twoje listy są zapisane: `{path}`\n\nPrzy ponownej konfiguracji SmartLists można je przywrócić."),
+    "nl": ("SmartLists is verwijderd",
+           "Je lijsten zijn bewaard: `{path}`\n\nAls je SmartLists opnieuw instelt, kun je ze daar herstellen."),
 }
 
 

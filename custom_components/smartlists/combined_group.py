@@ -32,7 +32,7 @@ _LOGGER = logging.getLogger(__name__)
 
 GROUP_ID = "combined_lists"
 _LABEL = {"de": "Kombinierte Listen", "en": "Combined lists", "fr": "Listes combinées", "es": "Listas combinadas",
-          "it": "Liste combinate", "pl": "Listy połączone"}
+          "it": "Liste combinate", "pl": "Listy połączone", "nl": "Gecombineerde lijsten"}
 
 
 def group_label(hass: HomeAssistant) -> str:

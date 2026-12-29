@@ -400,7 +400,7 @@
         "data_description": {
           "voice_default_list": "Usata quando una frase non nomina alcuna lista (“Metti il latte nella lista”).",
           "auto_due_list": "Ogni ora: articoli che compri regolarmente il cui intervallo abituale è trascorso. Vuoto = disattivato.",
-          "install_sentences": "Copia le frasi in config/custom_sentences (tedesco, inglese, francese, spagnolo, italiano, polacco) e ricarica Assist."
+          "install_sentences": "Copia le frasi in config/custom_sentences (tedesco, inglese, francese, spagnolo, italiano, polacco, olandese) e ricarica Assist."
         }
       },
       "app_lists": {

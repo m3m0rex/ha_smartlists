@@ -400,7 +400,7 @@
         "data_description": {
           "voice_default_list": "Utilisée quand une phrase ne nomme aucune liste (« Ajoute du lait à la liste »).",
           "auto_due_list": "Toutes les heures : les éléments achetés régulièrement dont l'intervalle habituel est dépassé. Vide = désactivé.",
-          "install_sentences": "Copie les phrases dans config/custom_sentences (allemand, anglais, français, espagnol, italien, polonais) et recharge Assist."
+          "install_sentences": "Copie les phrases dans config/custom_sentences (allemand, anglais, français, espagnol, italien, polonais, néerlandais) et recharge Assist."
         }
       },
       "app_lists": {

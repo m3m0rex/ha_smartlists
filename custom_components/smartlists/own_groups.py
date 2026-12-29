@@ -28,7 +28,7 @@ from .const import DOMAIN, SUBENTRY_COMBINED, SUBENTRY_OWN, SUBENTRY_OWN_GROUP
 _LOGGER = logging.getLogger(__name__)
 
 _LABEL = {"de": "Eigene Listen", "en": "Own lists", "fr": "Listes propres", "es": "Listas propias",
-          "it": "Liste proprie", "pl": "Własne listy"}
+          "it": "Liste proprie", "pl": "Własne listy", "nl": "Eigen lijsten"}
 
 
 def group_label(hass: HomeAssistant) -> str:

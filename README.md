@@ -299,7 +299,7 @@ icon in the card; admins can change the global settings there as well – both s
 - Items without a unique ID (very old integrations) are skipped.
 - Requires Home Assistant 2025.3 or newer (sub-entries for the lists).
 - The user interface (card, sidebar page, setup dialogs, Assist sentences) is available in German, English,
-  French, Spanish, Italian and Polish. Category names follow the Home Assistant language.
+  French, Spanish, Italian, Polish and Dutch. Category names follow the Home Assistant language.
 
 ## License
 

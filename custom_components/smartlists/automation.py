@@ -139,6 +139,9 @@ SPEECH: dict[str, dict[str, str]] = {
     "pl": {"and": "i", "at": "w", "which_list": "Na którą listę? Ustaw domyślną listę dla Assist w SmartLists.",
            "added": "Dodano {items}{store} do {list}.", "nothing": "Nic do kupienia{store}.",
            "count": "{n} produktów{store}: {items}{more}.", "more": " i {n} więcej", "dec": ","},
+    "nl": {"and": "en", "at": "bij", "which_list": "Op welke lijst? Stel onder SmartLists een standaardlijst voor Assist in.",
+           "added": "{items}{store} staat nu op {list}.", "nothing": "Niets te halen{store}.",
+           "count": "{n} artikelen{store}: {items}{more}.", "more": " en nog {n}", "dec": ","},
 }
 
 

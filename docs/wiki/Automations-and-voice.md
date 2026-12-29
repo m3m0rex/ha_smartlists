@@ -52,7 +52,7 @@ the next purchase cycle. Action `smartlists.add_due_items` does the same on dema
 ## Assist (voice)
 
 *General settings → Global → Voice, backup, defaults*: choose the **default list for Assist** and tick **Install Assist
-sentences** (copies the sentences for German, English, French, Spanish, Italian and Polish to
+sentences** (copies the sentences for German, English, French, Spanish, Italian, Polish and Dutch to
 `config/custom_sentences/` and reloads Assist). Assist answers in the language of the conversation.
 
 | German | English |
@@ -65,7 +65,8 @@ sentences** (copies the sentences for German, English, French, Spanish, Italian 
 French: « Ajoute du lait à la liste de courses », « Qu'est-ce qu'il y a sur la liste de courses ? » ·
 Spanish: «Añade leche a la lista de la compra», «¿Qué hay en la lista de la compra?» ·
 Italian: «Aggiungi latte alla lista della spesa», «Cosa c'è nella lista della spesa?» ·
-Polish: „Dodaj mleko do listy zakupów”, „Co jest na liście zakupów?”
+Polish: „Dodaj mleko do listy zakupów”, „Co jest na liście zakupów?” ·
+Dutch: „Zet melk op de boodschappenlijst”, „Wat staat er op de boodschappenlijst?”
 
 Quantity, unit (usual unit if only a number is said), store and category are recognised like in the
 card. Re-install the sentences after an update to get new ones.

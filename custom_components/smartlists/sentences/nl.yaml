@@ -1,0 +1,24 @@
+# SmartLists – zinnen voor Assist (wordt gekopieerd naar config/custom_sentences/nl/smartlists.yaml)
+language: "nl"
+intents:
+  SmartListsAddItem:
+    data:
+      - sentences:
+          - "(zet|schrijf|doe) {item} [van|bij {store}] op [de|mijn|onze] {list}"
+          - "(voeg) {item} [van|bij {store}] (toe aan|aan) [de|mijn|onze] {list} [toe]"
+          - "we hebben {item} nodig [van|bij {store}]"
+          - "ik heb {item} nodig [van|bij {store}]"
+  SmartListsListItems:
+    data:
+      - sentences:
+          - "wat staat er op [de|mijn|onze] {list}"
+          - "wat (moet|moeten) (ik|we) bij {store} (kopen|halen)"
+          - "wat hebben we [nog] nodig [bij|van] {store}"
+          - "wat hebben we [nog] nodig"
+lists:
+  item:
+    wildcard: true
+  list:
+    wildcard: true
+  store:
+    wildcard: true

@@ -400,7 +400,7 @@
         "data_description": {
           "voice_default_list": "Używana, gdy zdanie nie wymienia żadnej listy („Dodaj mleko do listy”).",
           "auto_due_list": "Co godzinę: produkty kupowane regularnie, których zwykły odstęp czasu minął. Puste = wyłączone.",
-          "install_sentences": "Kopiuje zdania do config/custom_sentences (niemiecki, angielski, francuski, hiszpański, włoski, polski) i przeładowuje Assist."
+          "install_sentences": "Kopiuje zdania do config/custom_sentences (niemiecki, angielski, francuski, hiszpański, włoski, polski, niderlandzki) i przeładowuje Assist."
         }
       },
       "app_lists": {

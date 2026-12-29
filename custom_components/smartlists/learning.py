@@ -59,7 +59,7 @@ USER_SETTINGS: dict[str, Any] = {
     "menu_layout": "layout",
     "shop_menu_layout": "layout",
     "shop_press_result": ("menu", "delete", "off"),
-    "ui_language": ("auto", "de", "en", "fr", "es", "it", "pl"),  # Sprache der Oberfläche (auch anders als HA)  # Einkaufsmodus: lange drücken = löschen (mit Rückgängig)
+    "ui_language": ("auto", "de", "en", "fr", "es", "it", "pl", "nl"),  # Sprache der Oberfläche (auch anders als HA)  # Einkaufsmodus: lange drücken = löschen (mit Rückgängig)
     "shop_untagged": bool,
     "shop_auto_store": bool,
     "shop_finish": ("shopping", "always", "never"),  # Knopf „Einkauf beendet“ in der Summenleiste

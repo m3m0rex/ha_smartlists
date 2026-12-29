@@ -40,6 +40,8 @@ TEXTS = {
            "someone": "Qualcuno", "and": "e", "more": "altri {n}", "test": "Messaggio di prova – le notifiche arrivano."},
     "pl": {"via_link": "coś (przez udostępniony link)", "added": "{who} dodał(a) {items} do {list}", "checked": "{who} odhaczył(a) {items} ({list})",
            "someone": "Ktoś", "and": "i", "more": "{n} więcej", "test": "Wiadomość testowa – powiadomienia docierają."},
+    "nl": {"via_link": "iets (via gedeelde link)", "added": "{who} heeft {items} op {list} gezet", "checked": "{who} heeft {items} afgevinkt ({list})",
+           "someone": "Iemand", "and": "en", "more": "nog {n}", "test": "Testbericht – meldingen komen aan."},
 }
 
 

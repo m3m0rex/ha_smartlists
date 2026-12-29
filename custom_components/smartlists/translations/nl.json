@@ -1,0 +1,735 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SmartLists instellen",
+        "description": "{count} takenlijsten gevonden. Kies er twee of meer om meteen een gecombineerde lijst te maken – of laat leeg en gebruik later “Gecombineerde lijst toevoegen” bij de integratie. De kaart “SmartLists” en de pagina in de zijbalk zijn direct beschikbaar.",
+        "data": {
+          "combine": "Deze lijsten samenvoegen (optioneel)",
+          "name": "Naam van de gecombineerde lijst",
+          "default_add_entity": "Nieuwe artikelen gaan naar"
+        },
+        "data_description": {
+          "combine": "Bijv. de boodschappenlijsten van meerdere personen."
+        }
+      },
+      "restore": {
+        "title": "Je lijsten herstellen?",
+        "description": "Er is een back-up van {date} gevonden, geschreven toen SmartLists werd verwijderd: {own} eigen lijsten en {combined} gecombineerde lijsten.\n\nBestand: `{path}`",
+        "data": {
+          "restore": "Lijsten en instellingen herstellen"
+        }
+      },
+      "restore_users": {
+        "title": "Wie is wie?",
+        "description": "Deze back-up komt van een andere Home Assistant. De {count} gebruikers ervan bestaan hier niet. Kies wie ze nu zijn – lijsten, delen, volglijsten en notities horen dan weer bij hen. Dezelfde naam is voorgekozen."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "SmartLists is al ingesteld. Voeg gecombineerde lijsten direct toe bij de integratie."
+    },
+    "error": {
+      "combine_two": "Kies minstens twee lijsten – of geen."
+    },
+    "create_entry": {
+      "setup": "SmartLists is klaar. [Open de installatieassistent]({url}) – die leidt je door lijsten, winkels, schrijfwijze, taal en extra's. Je kunt hem ook later starten onder Configureren."
+    }
+  },
+  "config_subentries": {
+    "combined_list": {
+      "initiate_flow": {
+        "user": "Gecombineerde lijst"
+      },
+      "entry_type": "Gecombineerde lijst",
+      "step": {
+        "user": {
+          "title": "Gecombineerde lijst aanmaken",
+          "description": "Voegt meerdere takenlijsten samen tot één gedeelde lijst.",
+          "data": {
+            "name": "Naam van de gecombineerde lijst",
+            "sources": "Samen te voegen lijsten",
+            "default_add_entity": "Standaardlijst voor nieuwe artikelen",
+            "mode": "Afvinken werkt door in",
+            "source_label": "Bronlijst in de artikelnaam tonen",
+            "sort": "Sortering",
+            "foreign_entities": "Externe lijsten (alleen afvinken, niet hernoemen/verwijderen)",
+            "source_as_person": "Bronlijst als persoon tonen",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken",
+            "label_show": "Herkomstbadge toont",
+            "label_sources": "Alleen deze bronlijsten tonen een badge"
+          },
+          "data_description": {
+            "sources": "Willekeurige takenlijsten, bijv. boodschappenlijsten van meerdere personen.",
+            "default_add_entity": "Nieuwe artikelen in de gecombineerde lijst komen hier terecht. Leeg = toevoegen uitgeschakeld.",
+            "mode": "Beide richtingen: afvinken schrijft naar de bronlijst. Lokaal: vinkjes blijven alleen in de gecombineerde lijst.",
+            "foreign_entities": "Lijsten van andere personen die je alleen mag afvinken.",
+            "source_as_person": "Artikelen uit bijv. todo.peter krijgen de badge 👤 Peter – zoals *Peter in de naam. Opvulwoorden zoals “boodschappenlijst” vallen weg.",
+            "owner": "“—” = zichtbaar en bewerkbaar voor iedereen (zoals voorheen). Met een eigenaar zien alleen die, beheerders en de mensen met wie hier gedeeld is de lijst – in kaart, pagina, app en Assist.",
+            "label_show": "Lijst: naam van de bronlijst. Eigenaar: eigenaar van de bronlijst. Eigenaar + lijst: “Eigenaar Lijst”. Bronlijsten zonder eigenaar (Local To-do, boodschappenlijst …) tonen altijd de naam van de lijst.",
+            "label_sources": "Leeg = alle bronlijsten."
+          }
+        },
+        "reconfigure": {
+          "title": "Gecombineerde lijst bewerken",
+          "data": {
+            "name": "Naam van de gecombineerde lijst",
+            "sources": "Samen te voegen lijsten",
+            "default_add_entity": "Standaardlijst voor nieuwe artikelen",
+            "mode": "Afvinken werkt door in",
+            "source_label": "Bronlijst in de artikelnaam tonen",
+            "sort": "Sortering",
+            "foreign_entities": "Externe lijsten (alleen afvinken, niet hernoemen/verwijderen)",
+            "source_as_person": "Bronlijst als persoon tonen",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken",
+            "label_show": "Herkomstbadge toont",
+            "label_sources": "Alleen deze bronlijsten tonen een badge"
+          },
+          "data_description": {
+            "sources": "Willekeurige takenlijsten, bijv. boodschappenlijsten van meerdere personen.",
+            "default_add_entity": "Nieuwe artikelen in de gecombineerde lijst komen hier terecht. Leeg = toevoegen uitgeschakeld.",
+            "mode": "Beide richtingen: afvinken schrijft naar de bronlijst. Lokaal: vinkjes blijven alleen in de gecombineerde lijst.",
+            "foreign_entities": "Lijsten van andere personen die je alleen mag afvinken.",
+            "source_as_person": "Artikelen uit bijv. todo.peter krijgen de badge 👤 Peter – zoals *Peter in de naam. Opvulwoorden zoals “boodschappenlijst” vallen weg.",
+            "owner": "“—” = zichtbaar en bewerkbaar voor iedereen (zoals voorheen). Met een eigenaar zien alleen die, beheerders en de mensen met wie hier gedeeld is de lijst – in kaart, pagina, app en Assist.",
+            "label_show": "Lijst: naam van de bronlijst. Eigenaar: eigenaar van de bronlijst. Eigenaar + lijst: “Eigenaar Lijst”. Bronlijsten zonder eigenaar (Local To-do, boodschappenlijst …) tonen altijd de naam van de lijst.",
+            "label_sources": "Leeg = alle bronlijsten."
+          }
+        }
+      },
+      "error": {
+        "no_sources": "Kies minstens één lijst.",
+        "nested_combined_list": "Gecombineerde lijsten kunnen niet genest worden.",
+        "default_not_in_sources": "De standaardlijst moet een van de gekozen lijsten zijn.",
+        "foreign_not_in_sources": "Externe lijsten moeten ook hierboven gekozen zijn.",
+        "default_is_foreign": "Een externe lijst kan niet de standaardlijst zijn.",
+        "labels_not_in_sources": "Kies alleen lijsten die hierboven als bron gekozen zijn."
+      },
+      "abort": {
+        "reconfigure_successful": "Opgeslagen."
+      }
+    },
+    "own_list": {
+      "initiate_flow": {
+        "user": "Eigen lijst"
+      },
+      "entry_type": "Eigen lijst",
+      "step": {
+        "user": {
+          "title": "Eigen lijst",
+          "description": "Een lijst die SmartLists zelf bewaart. De eigenaar en beheerders mogen alles; bewerken = artikelen toevoegen/wijzigen/verwijderen, afvinken = alleen afvinken, bekijken = alleen bekijken. Let op: de ingebouwde takenweergave van Home Assistant toont elke lijst aan iedereen – in de SmartLists-kaart, -pagina en -app is ze verborgen.",
+          "data": {
+            "name": "Naam",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken"
+          }
+        },
+        "reconfigure": {
+          "title": "Eigen lijst bewerken",
+          "description": "Een lijst die SmartLists zelf bewaart. De eigenaar en beheerders mogen alles; bewerken = artikelen toevoegen/wijzigen/verwijderen, afvinken = alleen afvinken, bekijken = alleen bekijken. Let op: de ingebouwde takenweergave van Home Assistant toont elke lijst aan iedereen – in de SmartLists-kaart, -pagina en -app is ze verborgen.",
+          "data": {
+            "name": "Naam",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken"
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Opgeslagen."
+      }
+    },
+    "own_lists": {
+      "initiate_flow": {
+        "user": "Eigen lijst"
+      },
+      "entry_type": "Bewaard door SmartLists",
+      "step": {
+        "user": {
+          "title": "Eigen lijst",
+          "description": "Een lijst die SmartLists zelf bewaart. De eigenaar en beheerders mogen alles; bewerken = artikelen toevoegen/wijzigen/verwijderen, afvinken = alleen afvinken, bekijken = alleen bekijken. Let op: de ingebouwde takenweergave van Home Assistant toont elke lijst aan iedereen – in de SmartLists-kaart, -pagina en -app is ze verborgen.",
+          "data": {
+            "name": "Naam",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken"
+          }
+        },
+        "reconfigure": {
+          "title": "Eigen lijsten bewerken",
+          "description": "Welke lijst wil je bewerken?",
+          "data": {
+            "list": "Lijst"
+          }
+        },
+        "edit": {
+          "title": "Lijst “{list}” bewerken",
+          "description": "Een lijst die SmartLists zelf bewaart. De eigenaar en beheerders mogen alles; bewerken = artikelen toevoegen/wijzigen/verwijderen, afvinken = alleen afvinken, bekijken = alleen bekijken. Let op: de ingebouwde takenweergave van Home Assistant toont elke lijst aan iedereen – in de SmartLists-kaart, -pagina en -app is ze verborgen.",
+          "data": {
+            "name": "Naam",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken",
+            "delete": "Lijst verwijderen"
+          },
+          "data_description": {
+            "delete": "De artikelen worden verwijderd. De lijst verdwijnt uit alle kaarten, automatiseringen en de app."
+          }
+        }
+      },
+      "abort": {
+        "list_added": "Lijst aangemaakt – ze staat onder “Eigen lijsten”.",
+        "reconfigure_successful": "Opgeslagen."
+      },
+      "error": {
+        "list_in_use": "Deze lijst maakt nog deel uit van een gecombineerde lijst. Haal haar daar eerst weg, dan kan ze verwijderd worden."
+      }
+    },
+    "notes": {
+      "initiate_flow": {
+        "user": "Notities"
+      },
+      "entry_type": "Notitielijsten in Home Assistant",
+      "step": {
+        "user": {
+          "title": "Nieuwe notitielijst",
+          "description": "Een notitielijst is een takenlijst in Home Assistant waarin elk item een notitie is. SmartLists Go toont haar onder “Notities” en houdt haar gesynchroniseerd. Alleen de eigenaar ziet haar.",
+          "data": {
+            "name": "Naam (optioneel)",
+            "owner": "Eigenaar"
+          }
+        },
+        "reconfigure": {
+          "title": "Eigenaar van een notitielijst",
+          "description": "Kies een notitielijst en van wie ze is.",
+          "data": {
+            "list": "Notitielijst",
+            "owner": "Eigenaar"
+          }
+        }
+      },
+      "abort": {
+        "notes_added": "Notitielijst aangemaakt – ze staat onder “Notities”.",
+        "reconfigure_successful": "Opgeslagen.",
+        "no_notes": "Er zijn nog geen notitielijsten."
+      },
+      "error": {
+        "notes_failed": "De notitielijst kon niet worden aangemaakt. Is de naam al in gebruik, of ontbreekt “Local to-do”?"
+      }
+    },
+    "combined_lists": {
+      "initiate_flow": {
+        "user": "Gecombineerde lijst"
+      },
+      "entry_type": "Samengevoegd uit meerdere lijsten",
+      "step": {
+        "user": {
+          "title": "Gecombineerde lijst aanmaken",
+          "description": "Voegt meerdere takenlijsten samen tot één gedeelde lijst.",
+          "data": {
+            "name": "Naam van de gecombineerde lijst",
+            "sources": "Samen te voegen lijsten",
+            "default_add_entity": "Standaardlijst voor nieuwe artikelen",
+            "mode": "Afvinken werkt door in",
+            "source_label": "Bronlijst in de artikelnaam tonen",
+            "sort": "Sortering",
+            "foreign_entities": "Externe lijsten (alleen afvinken, niet hernoemen/verwijderen)",
+            "source_as_person": "Bronlijst als persoon tonen",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken",
+            "label_show": "Herkomstbadge toont",
+            "label_sources": "Alleen deze bronlijsten tonen een badge"
+          },
+          "data_description": {
+            "sources": "Willekeurige takenlijsten, bijv. boodschappenlijsten van meerdere personen.",
+            "default_add_entity": "Nieuwe artikelen in de gecombineerde lijst komen hier terecht. Leeg = toevoegen uitgeschakeld.",
+            "mode": "Beide richtingen: afvinken schrijft naar de bronlijst. Lokaal: vinkjes blijven alleen in de gecombineerde lijst.",
+            "foreign_entities": "Lijsten van andere personen die je alleen mag afvinken.",
+            "source_as_person": "Artikelen uit bijv. todo.peter krijgen de badge 👤 Peter – zoals *Peter in de naam. Opvulwoorden zoals “boodschappenlijst” vallen weg.",
+            "owner": "“—” = zichtbaar en bewerkbaar voor iedereen (zoals voorheen). Met een eigenaar zien alleen die, beheerders en de mensen met wie hier gedeeld is de lijst – in kaart, pagina, app en Assist.",
+            "label_show": "Lijst: naam van de bronlijst. Eigenaar: eigenaar van de bronlijst. Eigenaar + lijst: “Eigenaar Lijst”. Bronlijsten zonder eigenaar (Local To-do, boodschappenlijst …) tonen altijd de naam van de lijst.",
+            "label_sources": "Leeg = alle bronlijsten."
+          }
+        },
+        "reconfigure": {
+          "title": "Gecombineerde lijsten bewerken",
+          "description": "Welke lijst wil je bewerken?",
+          "data": {
+            "list": "Lijst"
+          }
+        },
+        "edit": {
+          "title": "Lijst “{list}” bewerken",
+          "data": {
+            "name": "Naam van de gecombineerde lijst",
+            "sources": "Samen te voegen lijsten",
+            "default_add_entity": "Standaardlijst voor nieuwe artikelen",
+            "mode": "Afvinken werkt door in",
+            "source_label": "Bronlijst in de artikelnaam tonen",
+            "sort": "Sortering",
+            "foreign_entities": "Externe lijsten (alleen afvinken, niet hernoemen/verwijderen)",
+            "source_as_person": "Bronlijst als persoon tonen",
+            "owner": "Eigenaar",
+            "editors": "Mag bewerken",
+            "checkers": "Mag afvinken",
+            "viewers": "Mag alleen bekijken",
+            "label_show": "Herkomstbadge toont",
+            "label_sources": "Alleen deze bronlijsten tonen een badge",
+            "delete": "Lijst verwijderen"
+          },
+          "data_description": {
+            "sources": "Willekeurige takenlijsten, bijv. boodschappenlijsten van meerdere personen.",
+            "default_add_entity": "Nieuwe artikelen in de gecombineerde lijst komen hier terecht. Leeg = toevoegen uitgeschakeld.",
+            "mode": "Beide richtingen: afvinken schrijft naar de bronlijst. Lokaal: vinkjes blijven alleen in de gecombineerde lijst.",
+            "foreign_entities": "Lijsten van andere personen die je alleen mag afvinken.",
+            "source_as_person": "Artikelen uit bijv. todo.peter krijgen de badge 👤 Peter – zoals *Peter in de naam. Opvulwoorden zoals “boodschappenlijst” vallen weg.",
+            "owner": "“—” = zichtbaar en bewerkbaar voor iedereen (zoals voorheen). Met een eigenaar zien alleen die, beheerders en de mensen met wie hier gedeeld is de lijst – in kaart, pagina, app en Assist.",
+            "label_show": "Lijst: naam van de bronlijst. Eigenaar: eigenaar van de bronlijst. Eigenaar + lijst: “Eigenaar Lijst”. Bronlijsten zonder eigenaar (Local To-do, boodschappenlijst …) tonen altijd de naam van de lijst.",
+            "label_sources": "Leeg = alle bronlijsten.",
+            "delete": "De bronlijsten en hun artikelen blijven. De gecombineerde lijst verdwijnt uit alle kaarten, automatiseringen en de app."
+          }
+        }
+      },
+      "error": {
+        "no_sources": "Kies minstens één lijst.",
+        "nested_combined_list": "Gecombineerde lijsten kunnen niet genest worden.",
+        "default_not_in_sources": "De standaardlijst moet een van de gekozen lijsten zijn.",
+        "foreign_not_in_sources": "Externe lijsten moeten ook hierboven gekozen zijn.",
+        "default_is_foreign": "Een externe lijst kan niet de standaardlijst zijn.",
+        "labels_not_in_sources": "Kies alleen lijsten die hierboven als bron gekozen zijn."
+      },
+      "abort": {
+        "reconfigure_successful": "Opgeslagen.",
+        "list_added": "Lijst aangemaakt – ze staat onder “Gecombineerde lijsten”."
+      }
+    },
+    "apps": {
+      "initiate_flow": {
+        "user": "App verbinden"
+      },
+      "entry_type": "SmartLists Go – verbonden apps",
+      "abort": {
+        "apps_how": "Een app verbind je in SmartLists Go zelf: meld je daar aan bij Home Assistant. De telefoon verschijnt dan hier."
+      },
+      "step": {
+        "user": {
+          "title": "App verbinden",
+          "description": "Een app verbind je in SmartLists Go zelf: meld je daar aan bij Home Assistant. De telefoon verschijnt dan hier."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SmartLists – instellingen voor iedereen",
+        "description": "Alle instellingen – lijsten, winkels, categorieën, delen, apparaten, extra's en meer – staan op de SmartLists-pagina onder ⚙ Instellingen: [➜ Instellingen openen]({url})\n\nPersoonlijke afwijkingen stelt elke gebruiker daar in onder *Voor mij*.",
+        "menu_options": {
+          "assistant": "Installatieassistent",
+          "naming": "Naamgeving (@winkel, *persoon, #label)",
+          "controls": "Bediening (standaard voor iedereen)",
+          "learned": "Onthouden categorieën & geschiedenis",
+          "devices": "Verbonden apparaten (app)",
+          "automation": "Spraak & automatiseringen (Assist, verwachte artikelen)",
+          "app_lists": "Lijsten uit de app (gecombineerde lijsten overnemen)",
+          "packs": "Categorieherkenning (trefwoordpakketten)",
+          "overview": "Alle SmartLists-lijsten",
+          "restart": "Installatie opnieuw / opnieuw beginnen",
+          "settings": "Instellingen openen (SmartLists-pagina)"
+        }
+      },
+      "naming": {
+        "title": "Naamgeving",
+        "description": "Een teken voor een woord maakt er een badge van, bijv. “Melk @AH” → winkelbadge AH. Tekens blijven in de naam van het artikel staan. “—” zet een soort uit.",
+        "data": {
+          "prefix_store": "Winkel",
+          "prefix_person": "Persoon",
+          "prefix_tag": "Label"
+        }
+      },
+      "controls": {
+        "title": "Bediening – standaard voor iedereen",
+        "description": "Geldt voor elke gebruiker die in de kaart niets eigens heeft ingesteld.",
+        "data": {
+          "press_gesture": "Gebaar voor het artikelmenu",
+          "press_target": "Waar het gebaar werkt",
+          "press_result": "Wat het gebaar doet",
+          "menu_actions": "Menu-items",
+          "row_buttons": "Potlood en prullenbak in elke rij tonen",
+          "shop_hide_checked": "Winkelmodus: afgevinkte artikelen verbergen",
+          "shop_keep_awake": "Winkelmodus: scherm aan laten",
+          "shop_large": "Winkelmodus: grote rijen",
+          "shop_tap_row": "Winkelmodus: hele rij aantikken om af te vinken"
+        }
+      },
+      "learned": {
+        "title": "Onthouden categorieën & geschiedenis",
+        "description": "{count} onthouden toewijzingen, {history} artikelen in de geschiedenis. Gekozen toewijzingen worden vergeten.",
+        "data": {
+          "forget": "Vergeten",
+          "clear_history": "Geschiedenis wissen (suggesties, vaak gekocht)"
+        }
+      },
+      "devices": {
+        "title": "Verbonden apparaten",
+        "description": "{count} apparaten met de HA SmartLists-app:\n\n{devices}\n\n⚠️ = langer dan 7 dagen niet gesynchroniseerd. Gekozen apparaten worden uit de lijst gehaald; een apparaat dat opnieuw verbindt, verschijnt weer. Toegang intrekken: verwijder het token onder Profiel → Langlevende toegangstokens.",
+        "data": {
+          "remove": "Van de lijst halen"
+        }
+      },
+      "automation": {
+        "title": "Spraak & automatiseringen",
+        "description": "Verwacht volgens je ritme: {due}\\n\\nKant-en-klare blueprints voor “Ik ben in de winkel” en locatiemeldingen staan in de repository (wiki → Automatiseringen).",
+        "data": {
+          "voice_default_list": "Standaardlijst voor Assist",
+          "auto_due_list": "Verwachte artikelen automatisch aan deze lijst toevoegen",
+          "install_sentences": "Assist-zinnen installeren/bijwerken"
+        },
+        "data_description": {
+          "voice_default_list": "Gebruikt als een zin geen lijst noemt (“Zet melk op de lijst”).",
+          "auto_due_list": "Elk uur: artikelen die je regelmatig koopt en waarvan de gebruikelijke tussentijd voorbij is. Leeg = uit.",
+          "install_sentences": "Kopieert de zinnen naar config/custom_sentences (Duits, Engels, Frans, Spaans, Italiaans, Pools, Nederlands) en laadt Assist opnieuw."
+        }
+      },
+      "app_lists": {
+        "title": "Lijsten uit de app",
+        "description": "{count} gecombineerde lijsten van apparaten met de HA SmartLists-app:\n\n{lists}\n\n➕ = nog niet verbonden, ✅ = verbonden. Verbonden lijsten worden hier als gecombineerde lijsten aangemaakt en horen bij het betreffende apparaat. De app toont dan de lijst uit Home Assistant in plaats van haar eigen. Ontbreekt een lijst? Tik in de app één keer op “SmartLists synchroniseren”.",
+        "data": {
+          "connect": "Verbinden"
+        }
+      },
+      "packs": {
+        "title": "Categorieherkenning – trefwoordpakketten",
+        "description": "Actieve pakketten, in volgorde van voorrang: {order}\n\n⭐ = ingebouwd (wijzigingen gaan naar een aanvullend pakket “+”), ✏️ = eigen. Hetzelfde vind je in de SmartLists-kaart of de pagina in de zijbalk → ⚙ → Huishouden.",
+        "data": {
+          "active": "Actieve pakketten",
+          "action": "Verder"
+        }
+      },
+      "pack_pick": {
+        "title": "Pakket bewerken",
+        "data": {
+          "pack": "Pakket"
+        }
+      },
+      "pack_new": {
+        "title": "Nieuw pakket",
+        "data": {
+          "name": "Naam",
+          "language": "Taalcode (optioneel, bijv. nl)"
+        }
+      },
+      "pack_import": {
+        "title": "Pakket plakken als JSON",
+        "data": {
+          "name": "Naam (optioneel)",
+          "json": "Pakket (JSON)"
+        },
+        "description": "Formaat: {example} – of category_pack_v2.json van de app. Dezelfde naam vervangt een bestaand eigen pakket."
+      },
+      "pack_edit": {
+        "title": "{name} bewerken",
+        "description": "{hint} {count} trefwoorden. Voorbeelden: {sample}\n\nToevoegen: een of meer trefwoorden (gescheiden door komma's of nieuwe regels), ze krijgen allemaal de gekozen categorie. Verwijderen: alleen je eigen trefwoorden (bij ingebouwde pakketten: je toevoegingen).",
+        "data": {
+          "add": "Trefwoorden toevoegen",
+          "category": "Categorie voor nieuwe trefwoorden",
+          "remove": "Verwijderen",
+          "again": "Na het opslaan verder bewerken"
+        }
+      },
+      "overview": {
+        "title": "Alle SmartLists-lijsten",
+        "description": "**Gecombineerde lijsten**\n{combined}\n\n**Lijsten**\n{lists}\n\n**Notities**\n{notes}\n\nLijsten die de app heeft aangemaakt, horen technisch bij de integratie “Local To-do” (Home Assistant kan ze niet hierheen verplaatsen); SmartLists toont en gebruikt ze toch overal. Getal = open artikelen."
+      },
+      "restart": {
+        "title": "Installatie opnieuw uitvoeren",
+        "description": "Kies eerst wat je wilt herstellen – takenlijsten en hun artikelen worden nooit verwijderd. Daarna opent de installatieassistent via een link (en de volgende keer dat een beheerder SmartLists opent).",
+        "data": {
+          "settings": "Instellingen herstellen",
+          "data": "Geleerde gegevens verwijderen",
+          "links": "Alle deellinks intrekken",
+          "combined": "Gecombineerde lijsten verwijderen"
+        },
+        "data_description": {
+          "settings": "Naamgeving, badges en kleuren, winkels en zones, gangvolgordes, rechten, spraak en automatiseringen, weergave van de lijsten, bediening voor iedereen, trefwoordpakketten.",
+          "data": "Onthouden categorieën, geschiedenis en statistieken, prijzen en uitgaven, sjablonen en maaltijdplanner.",
+          "combined": "Alleen de gecombineerde weergave – de bronlijsten blijven ongewijzigd."
+        }
+      },
+      "assistant": {
+        "title": "Installatieassistent",
+        "description": "[➜ Installatieassistent openen]({url})\n\nHij opent op de SmartLists-pagina en leidt je door lijsten, winkels, schrijfwijze, taal, personen en extra's. Er wordt niets hersteld. Om eerst delen te herstellen, gebruik “Installatie opnieuw / opnieuw beginnen”."
+      },
+      "restart_done": {
+        "title": "Herstellen klaar",
+        "description": "Klaar. [➜ Installatieassistent nu openen]({url}) – hij verschijnt ook de volgende keer dat een beheerder de SmartLists-pagina of -kaart opent."
+      },
+      "settings": {
+        "title": "Instellingen",
+        "description": "[➜ Instellingen openen op de SmartLists-pagina]({url})\n\nDaar vind je alles op één plek, met zoekfunctie: *Voor mij*, *Algemeen* (beheerders), *Inzichten* en – in het tandwiel van elke lijst – de instellingen van die lijst."
+      }
+    },
+    "error": {
+      "duplicate_prefix": "Elk teken kan maar voor één soort worden gebruikt.",
+      "pack_none_active": "Minstens één pakket moet actief zijn.",
+      "pack_exists": "Er bestaat al een eigen pakket met deze naam.",
+      "pack_invalid": "Geen geldig pakket (JSON met \"terms\" of het formaat van de app)."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "bidirectional": "Bronlijst (beide richtingen, standaard)",
+        "local": "Alleen deze gecombineerde lijst"
+      }
+    },
+    "source_label": {
+      "options": {
+        "suffix": "Achtervoegsel (Melk · Anna)",
+        "prefix": "Voorvoegsel ([Anna] Melk)",
+        "none": "Verbergen"
+      }
+    },
+    "sort": {
+      "options": {
+        "source": "Per lijst (volgorde van de bronnen)",
+        "status": "Eerst open, dan alfabetisch",
+        "alphabetical": "Alfabetisch",
+        "category": "Op boodschappencategorie (groente & fruit, gekoeld, …)"
+      }
+    },
+    "press_gesture": {
+      "options": {
+        "long": "Lang drukken",
+        "double": "Dubbelklikken",
+        "right": "Rechtsklikken",
+        "off": "Uit"
+      }
+    },
+    "press_target": {
+      "options": {
+        "row": "Hele rij",
+        "name": "Alleen de naam"
+      }
+    },
+    "press_result": {
+      "options": {
+        "menu": "Menu openen",
+        "edit": "Direct bewerken",
+        "delete": "Verwijderen (met bevestiging)"
+      }
+    },
+    "menu_actions": {
+      "options": {
+        "rename": "Hernoemen / bewerken",
+        "move": "Verplaatsen",
+        "copy": "Kopiëren",
+        "category": "Categorie wijzigen",
+        "delete": "Verwijderen"
+      }
+    },
+    "pack_action": {
+      "options": {
+        "done": "Opslaan",
+        "edit": "Trefwoorden van een pakket bewerken",
+        "new": "Nieuw pakket (bijv. een andere taal)",
+        "import": "Pakket plakken als JSON"
+      }
+    },
+    "owner": {
+      "options": {
+        "everyone": "— iedereen (geen beperking)"
+      }
+    },
+    "label_show": {
+      "options": {
+        "list": "Naam van de lijst",
+        "owner": "Eigenaar van de bronlijst",
+        "owner_list": "Eigenaar en naam van de lijst"
+      }
+    }
+  },
+  "exceptions": {
+    "item_not_found": {
+      "message": "Artikel {uid} niet gevonden – de lijst wordt opnieuw geladen."
+    },
+    "no_default_list": {
+      "message": "Er is geen standaardlijst voor nieuwe artikelen ingesteld."
+    },
+    "foreign_list": {
+      "message": "Artikelen uit externe lijsten kunnen alleen worden afgevinkt."
+    },
+    "not_permitted": {
+      "message": "Dit mag je niet doen op “{list}”."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_seen": {
+        "name": "Laatst gezien"
+      },
+      "app_version": {
+        "name": "App-versie"
+      },
+      "expenses_month": {
+        "name": "Uitgaven deze maand"
+      },
+      "due": {
+        "name": "Verwacht"
+      },
+      "list_open": {
+        "name": "Open"
+      },
+      "list_changed": {
+        "name": "Laatst gewijzigd"
+      },
+      "list_next_due": {
+        "name": "Volgende verwacht"
+      },
+      "list_offers": {
+        "name": "Aanbiedingen"
+      },
+      "list_total": {
+        "name": "Geschat totaal"
+      },
+      "last_backup": {
+        "name": "Laatste back-up"
+      },
+      "problems": {
+        "name": "Problemen"
+      },
+      "app_user": {
+        "name": "Gebruiker"
+      },
+      "app_last_sync": {
+        "name": "Laatste synchronisatie"
+      },
+      "app_pending": {
+        "name": "Wachtende wijzigingen"
+      },
+      "app_latest_version": {
+        "name": "Nieuwste versie"
+      },
+      "app_backup": {
+        "name": "Laatste app-back-up"
+      }
+    },
+    "calendar": {
+      "meal_plan": {
+        "name": "Maaltijdplanner"
+      }
+    },
+    "button": {
+      "list_clear_completed": {
+        "name": "Afgevinkte verwijderen"
+      }
+    }
+  },
+  "services": {
+    "get_items": {
+      "name": "Artikelen ophalen",
+      "description": "Open artikelen van één of alle lijsten, gefilterd op winkel, persoon, label of categorie (met antwoord, bijv. voor meldingen).",
+      "fields": {
+        "entity_id": {
+          "name": "Lijsten",
+          "description": "Leeg = alle takenlijsten."
+        },
+        "store": {
+          "name": "Winkel",
+          "description": "Alleen artikelen met deze winkel (@AH)."
+        },
+        "person": {
+          "name": "Persoon",
+          "description": "Alleen artikelen voor deze persoon (*Anna)."
+        },
+        "tag": {
+          "name": "Label",
+          "description": "Alleen artikelen met dit label (#bio)."
+        },
+        "category": {
+          "name": "Categorie",
+          "description": "Alleen deze boodschappencategorie."
+        },
+        "include_completed": {
+          "name": "Afgevinkte meenemen",
+          "description": "Ook afgevinkte artikelen teruggeven."
+        }
+      }
+    },
+    "add_due_items": {
+      "name": "Verwachte artikelen toevoegen",
+      "description": "Voegt verwachte artikelen nu toe aan de lijst die onder “Spraak & automatiseringen” is gekozen."
+    },
+    "add_template": {
+      "name": "Sjabloon toevoegen",
+      "description": "Voegt alle artikelen van een sjabloon (bijv. “Pannenkoeken”) toe aan een lijst – hoeveelheden omgerekend naar de porties; artikelen die al op de lijst staan, krijgen een hogere hoeveelheid.",
+      "fields": {
+        "entity_id": {
+          "name": "Lijst",
+          "description": "Lijst"
+        },
+        "template": {
+          "name": "Sjabloon",
+          "description": "Naam of ID van het sjabloon."
+        },
+        "servings": {
+          "name": "Porties",
+          "description": "Optioneel; rekent de hoeveelheden om."
+        }
+      }
+    },
+    "create_backup": {
+      "name": "Back-up maken",
+      "description": "Schrijft alles wat SmartLists bewaart naar een bestand in de configuratiemap en antwoordt met een overzicht van de inhoud. Alleen voor beheerders."
+    }
+  },
+  "issues": {
+    "missing_source": {
+      "title": "Gecombineerde lijst “{list}” mist een bronlijst",
+      "description": "De gecombineerde lijst **{list}** verwijst naar takenlijsten die niet meer bestaan: {sources}.\n\nBewerk de lijst onder Instellingen → Apparaten & diensten → SmartLists (⋮ → Opnieuw configureren) en verwijder of vervang ze."
+    },
+    "stale_device": {
+      "title": "Apparaat “{device}” is al {days} dagen niet gesynchroniseerd",
+      "description": "De HA SmartLists-app op **{device}** is al {days} dagen niet gesynchroniseerd. Wordt het apparaat niet meer gebruikt, haal het dan weg onder SmartLists → Configureren → Verbonden apparaten en verwijder het token in het profiel. Wordt het nog gebruikt, open de app dan één keer om te synchroniseren."
+    },
+    "unmigrated_list": {
+      "title": "App-lijst “{list}” staat nog niet in SmartLists",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "“{list}” overnemen in SmartLists",
+            "description": "**{entity_id}** is een lijst van de HA SmartLists-app die nog geen SmartLists-lijst is. Overnemen maakt de eigen lijst **{title}** met alle artikelen, notities en vinkjes; de eigenaar kan haar met anderen delen.\n\nDe oude lijst blijft ongewijzigd – verwijder haar later zelf als je haar niet meer nodig hebt. Gecombineerde lijsten die haar gebruiken, blijven de oude lijst gebruiken.",
+            "data": {
+              "owner": "Eigenaar"
+            }
+          }
+        },
+        "abort": {
+          "list_gone": "De lijst bestaat niet meer.",
+          "no_owner": "Kies een eigenaar.",
+          "failed": "Overnemen mislukt: {error}"
+        }
+      }
+    },
+    "discounts_card_missing": {
+      "title": "De aanbiedingenkaart moet opnieuw worden geïnstalleerd",
+      "description": "De kaart **SmartDiscounts** (`custom:smartdiscounts-card`) is sinds SmartLists 4.0 een eigen project en wordt niet meer met de integratie meegeleverd. Je gebruikt haar op een dashboard of houdt een volglijst bij.\n\nWat te doen:\n1. Open HACS en zoek naar **SmartDiscounts** (in de standaardwinkel van HACS; repository: `{url}`).\n2. Download **SmartDiscounts**.\n3. Laad de browser opnieuw (Ctrl+F5).\n\nJe kaarten en instellingen blijven behouden. De controle van de volglijst op de achtergrond loopt hoe dan ook door."
+    },
+    "public_share_moved": {
+      "title": "Gedeelde links: de ingebouwde tunnel is verwijderd",
+      "description": "SmartLists start `cloudflared` niet meer en draait geen eigen deelserver meer op poort 8126. Gedeelde links worden nu altijd door Home Assistant zelf geleverd.\n\nWat te doen:\n1. Laat je tunnel of reverse proxy (bijv. de Cloudflared-add-on, Caddy, nginx) naar Home Assistant wijzen in plaats van naar poort 8126 en geef alleen deze paden door: {paths}.\n2. Stuurt de proxy `X-Forwarded-For` mee, voeg hem dan toe aan `trusted_proxies` in het gedeelte `http:` van Home Assistant.\n3. Controleer het adres onder SmartLists → Instellingen → Delen en rechten → Openbaar adres en sla één keer op – deze melding verdwijnt dan.\n\nEen Quick Tunnel (…trycloudflare.com) had geen vast adres: vul daar je eigen adres in of kies \"Adres van Home Assistant\". Zolang er geen adres is ingevuld, worden er geen nieuwe links gemaakt – ze worden nooit in plaats daarvan met het adres van je Home Assistant gebouwd. Een bestand `cloudflared` dat je in `/config` hebt gezet, wordt niet meer gebruikt en kan worden verwijderd."
+    }
+  }
+}

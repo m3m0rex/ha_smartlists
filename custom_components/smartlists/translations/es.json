@@ -400,7 +400,7 @@
         "data_description": {
           "voice_default_list": "Se usa cuando una frase no nombra ninguna lista («Pon leche en la lista»).",
           "auto_due_list": "Cada hora: elementos que compras con regularidad cuyo intervalo habitual ha pasado. Vacío = desactivado.",
-          "install_sentences": "Copia las frases a config/custom_sentences (alemán, inglés, francés, español, italiano, polaco) y recarga Assist."
+          "install_sentences": "Copia las frases a config/custom_sentences (alemán, inglés, francés, español, italiano, polaco, neerlandés) y recarga Assist."
         }
       },
       "app_lists": {

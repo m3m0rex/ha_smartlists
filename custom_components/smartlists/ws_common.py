@@ -14,6 +14,7 @@ from . import lists
 from .const import DOMAIN, SUBENTRY_COMBINED
 from .doneops import DoneOps
 from .learning import Learning
+from .texts import error
 
 # Version der Befehlsschnittstelle. Erhöhen, wenn sich Befehle/Antworten inkompatibel ändern –
 # App und Karte prüfen das beim Koppeln (smartlists/info).
@@ -39,7 +40,7 @@ def _list_command(schema: dict[Any, Any]):
                 # Notizlisten anderer Konten: weder lesen noch ändern (auch nicht als Ziel)
                 for key in ("entity_id", "target"):
                     if msg.get(key) and not lists.notes_allowed(hass, msg[key], connection.user):
-                        raise lists.ListError("Diese Notizliste gehört zu einem anderen Konto.")
+                        raise lists.ListError(error("notes_other_account"))
                 # Wiederholung einer schon ausgeführten Änderung (Karte nach Verbindungsabbruch): Antwort von damals
                 if msg.get("op_id"):
                     done: DoneOps = hass.data.setdefault(f"{DOMAIN}_done_ops", DoneOps())
@@ -119,12 +120,12 @@ def _extras(hass: HomeAssistant):
 def _may_share(hass: HomeAssistant, entity_id: str, user: Any) -> str | None:
     """Fehlermeldung, wenn der Benutzer diese Liste nicht teilen darf (sonst None)."""
     if not entity_id.startswith("todo.") or hass.states.get(entity_id) is None:
-        return "Liste nicht gefunden."
+        return error("list_not_found")
     if lists.is_notes(hass, entity_id):
-        return "Notizlisten lassen sich nicht teilen."
+        return error("notes_no_share")
     who = _learning(hass).rights()["share_who"]
     if who == "nobody":
-        return "Teilen per Link ist ausgeschaltet (Global → Teilen und Rechte)."
+        return error("share_off")
     if user.is_admin:
         return None
     own = lists.own_entity(hass, entity_id) is not None
@@ -133,7 +134,7 @@ def _may_share(hass: HomeAssistant, entity_id: str, user: Any) -> str | None:
         return None
     if who == "editors" and role in ("owner", "editor"):  # andere Listen: jeder darf sie bearbeiten → role "owner"
         return None
-    return "Du darfst diese Liste nicht per Link teilen (legt ein Admin unter Global → Teilen und Rechte fest)."
+    return error("share_forbidden")
 
 
 def _public_info(hass: HomeAssistant) -> dict[str, Any]:
@@ -153,7 +154,7 @@ def _denied(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
     if connection.user.is_admin or _learning(hass).rights().get(right, True):
         return False
     connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED,
-                          "Das hat ein Admin für Benutzer ohne Admin-Rechte ausgeschaltet (Global → Teilen und Rechte).")
+                          error("admin_disabled"))
     return True
 
 

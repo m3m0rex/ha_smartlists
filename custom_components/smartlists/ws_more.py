@@ -23,6 +23,7 @@ from .ws_common import (
     _mealie_entry,
     async_reset,
 )
+from .texts import error
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smartlists/expense_entries", vol.Optional("limit", default=100): vol.All(int, vol.Range(min=1, max=500))})
@@ -38,7 +39,7 @@ def ws_expense_entries(hass: HomeAssistant, connection: websocket_api.ActiveConn
 def ws_delete_expense(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     user = connection.user
     if not _extras(hass).delete_expense(msg["expense_id"], None if user.is_admin else user.id):
-        connection.send_error(msg["id"], "not_found", "Buchung nicht gefunden (oder nicht deine).")
+        connection.send_error(msg["id"], "not_found", error("expense_not_found"))
         return
     connection.send_result(msg["id"], {})
 
@@ -70,12 +71,12 @@ def ws_reset_frequent(hass: HomeAssistant, connection: websocket_api.ActiveConne
     entity_id = msg["entity_id"]
     user = connection.user
     if hass.states.get(entity_id) is None or not entity_id.startswith("todo."):
-        connection.send_error(msg["id"], "not_found", "Liste nicht gefunden.")
+        connection.send_error(msg["id"], "not_found", error("list_not_found"))
         return
     role = lists.own_role(hass, entity_id, user)
     allowed = user.is_admin or role == "owner" if "names" not in msg else user.is_admin or role in ("owner", "editor")
     if not allowed:
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Keine Berechtigung für diese Liste.")
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, error("list_no_permission"))
         return
     scope = lists.suggest_scope(hass, entity_id)
     connection.send_result(msg["id"], {"reset": _learning(hass).reset_frequent(scope, msg.get("names"))})
@@ -90,7 +91,7 @@ def ws_forget_history(hass: HomeAssistant, connection: websocket_api.ActiveConne
 
     learning = _learning(hass)
     if learning.history.pop(normalize(msg["name"]), None) is None:
-        connection.send_error(msg["id"], "not_found", "Nicht im Verlauf.")
+        connection.send_error(msg["id"], "not_found", error("not_in_history"))
         return
     learning._changed()
     connection.send_result(msg["id"], {})
@@ -164,17 +165,17 @@ async def ws_set_list_settings(hass: HomeAssistant, connection: websocket_api.Ac
     user = connection.user
     owner = lists.own_entity(hass, entity_id) is not None and lists.own_role(hass, entity_id, user) == "owner"
     if hass.states.get(entity_id) is None or not entity_id.startswith("todo."):
-        connection.send_error(msg["id"], "not_found", "Liste nicht gefunden.")
+        connection.send_error(msg["id"], "not_found", error("list_not_found"))
         return
     if not (user.is_admin or owner):
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Nur Admins oder der Besitzer der Liste.")
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, error("admin_or_owner"))
         return
     if "name" in msg:
         from homeassistant.helpers import entity_registry as er
 
         registry = er.async_get(hass)
         if registry.async_get(entity_id) is None:
-            connection.send_error(msg["id"], "invalid", "Diese Liste lässt sich hier nicht umbenennen.")
+            connection.send_error(msg["id"], "invalid", error("list_no_rename"))
             return
         ours = lists.own_entity(hass, entity_id) or lists.combined_entity(hass, entity_id)
         if ours is not None:
@@ -189,7 +190,7 @@ async def ws_set_list_settings(hass: HomeAssistant, connection: websocket_api.Ac
                 connection.send_error(msg["id"], "invalid", str(err))
                 return
             if not renamed:
-                connection.send_error(msg["id"], "invalid", "Diese Liste lässt sich hier nicht umbenennen.")
+                connection.send_error(msg["id"], "invalid", error("list_no_rename"))
                 return
         else:
             registry.async_update_entity(entity_id, name=msg["name"].strip())
@@ -239,7 +240,7 @@ async def ws_setup(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     if not msg["skip"]:
         entry = _main_entry(hass)
         if entry is None:
-            connection.send_error(msg["id"], "not_setup", "SmartLists ist nicht eingerichtet.")
+            connection.send_error(msg["id"], "not_setup", error("not_setup"))
             return
         user = connection.user
         lists_sel = [e for e in msg["lists"] if hass.states.get(e) is not None and not lists.is_notes(hass, e)]
@@ -363,7 +364,7 @@ async def ws_mealie_import(hass: HomeAssistant, connection: websocket_api.Active
 
     entry_id = _mealie_entry(hass)
     if entry_id is None:
-        connection.send_error(msg["id"], "not_found", "Die Mealie-Integration ist nicht eingerichtet.")
+        connection.send_error(msg["id"], "not_found", error("mealie_missing"))
         return
     try:
         start = dt.date.fromisoformat(msg["start"])
@@ -426,7 +427,7 @@ async def ws_item_history(hass: HomeAssistant, connection: websocket_api.ActiveC
     """Wer hat einen Artikel wann hinzugefügt, abgehakt, umbenannt oder gelöscht."""
     entity_id = msg["entity_id"]
     if not lists.notes_allowed(hass, entity_id, connection.user) or lists.own_role(hass, entity_id, connection.user) is None:
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Keine Berechtigung für diese Liste.")
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, error("list_no_permission"))
         return
     rows = hass.data[DOMAIN]["itemlog"].for_item(entity_id, msg["name"])
     names: dict[str, str] = {}
@@ -517,6 +518,6 @@ async def ws_backup_create(hass: HomeAssistant, connection: websocket_api.Active
 
     entries = hass.config_entries.async_entries(DOMAIN)
     if not entries:
-        connection.send_error(msg["id"], "not_found", "SmartLists ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_found", error("not_setup"))
         return
     connection.send_result(msg["id"], {"report": await removal_backup.async_create(hass, entries[0], "manual")})

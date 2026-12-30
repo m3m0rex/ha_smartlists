@@ -19,6 +19,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
 from .itemtext import split_offer
+from .texts import error, section
 
 MAX_ITEMS = 2000
 
@@ -58,12 +59,12 @@ PROGRESS_EVENT = "smartlists_export_progress"
 async def _create_list(hass: HomeAssistant, name: str) -> tuple[str, str]:
     """Neue lokale To-do-Liste; gibt es den Namen schon, mit Zusatz. Liefert (entity_id, Name)."""
     before = {s.entity_id for s in hass.states.async_all("todo")}
-    german = str(hass.config.language).startswith("de")
-    for candidate in (name, f"{name} ({'Kopie' if german else 'copy'})", f"{name} ({'Kopie' if german else 'copy'} 2)"):
+    copy = section("messages", hass.config.language)["copy"]
+    for candidate in (name, f"{name} ({copy})", f"{name} ({copy} 2)"):
         try:
             result = await hass.config_entries.flow.async_init("local_todo", context={"source": "user"}, data={"todo_list_name": candidate})
         except Exception as err:  # noqa: BLE001 – z. B. Local To-do nicht verfügbar
-            raise ValueError(f"Die lokale To-do-Liste konnte nicht angelegt werden: {err}") from err
+            raise ValueError(error("export_failed", error=err)) from err
         if result.get("type") != "create_entry":
             continue  # Name vergeben: nächster Versuch
         for _ in range(40):  # die Entität erscheint kurz nach dem Einrichten
@@ -71,8 +72,8 @@ async def _create_list(hass: HomeAssistant, name: str) -> tuple[str, str]:
             if new:
                 return new[0], candidate
             await asyncio.sleep(0.25)
-        raise ValueError(f"„{candidate}“ wurde angelegt, ist aber noch nicht bereit – bitte gleich noch einmal versuchen.")
-    raise ValueError(f"Für „{name}“ ließ sich kein freier Name finden.")
+        raise ValueError(error("export_not_ready", name=candidate))
+    raise ValueError(error("export_no_name", name=name))
 
 
 async def async_export(hass: HomeAssistant, entity_ids: list[str]) -> dict[str, Any]:
@@ -82,7 +83,7 @@ async def async_export(hass: HomeAssistant, entity_ids: list[str]) -> dict[str, 
     known = {c["entity_id"]: c for c in candidates(hass)}
     wanted = [e for e in dict.fromkeys(entity_ids) if e in known]
     if not wanted:
-        raise ValueError("Bitte mindestens eine SmartLists-Liste wählen.")
+        raise ValueError(error("export_choose"))
     extras = hass.data.get(DOMAIN, {}).get("extras")
     created = []
 

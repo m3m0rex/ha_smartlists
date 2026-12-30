@@ -13,7 +13,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
 from . import storage
-from .const import DOMAIN
+from .const import DOMAIN, MODE_LOCAL
 
 STORAGE_KEY = storage.key("itemlog")
 PER_LIST = 400
@@ -102,8 +102,11 @@ class ItemLog:
 
         learning = self.hass.data.get(DOMAIN, {}).get("learning")
         for entity_id in entity_ids:
-            if entity_id in combined or lists.is_notes(self.hass, entity_id):
-                continue  # kombinierte Listen schreiben in ihre Quellen; Notizen gehören nicht in den Verlauf
+            # kombinierte Listen schreiben in ihre Quellen (dort wird gezählt) – außer beim Häkchen „nur hier abhaken“
+            only_here = (entity_id in combined and getattr(combined[entity_id], "_mode", None) == MODE_LOCAL
+                         and service == "update_item" and sd.get("status") and not sd.get("rename"))
+            if (entity_id in combined and not only_here) or lists.is_notes(self.hass, entity_id):
+                continue  # Notizen gehören nicht in den Verlauf
             if service == "add_item":
                 self.add(entity_id, "add", str(sd.get("item", "")), user, via_link, by=by)
                 continue

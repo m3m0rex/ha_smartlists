@@ -18,6 +18,7 @@ from .ws_common import (
     _may_share,
     _public_info,
 )
+from .texts import error
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smartlists/share_links", vol.Required("entity_id"): str})
@@ -77,7 +78,7 @@ async def ws_share_pending(hass: HomeAssistant, connection: websocket_api.Active
     link = hass.data[DOMAIN]["shares"].pending_link(msg["entity_id"], msg["pending_id"])
     p = hass.data[DOMAIN]["shares"].take_pending(msg["entity_id"], msg["pending_id"])
     if p is None:
-        connection.send_error(msg["id"], "not_found", "Nicht mehr vorhanden.")
+        connection.send_error(msg["id"], "not_found", error("pending_gone"))
         return
     if msg["approve"]:
         from homeassistant.core import Context
@@ -138,7 +139,7 @@ def ws_share_update(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     shares = hass.data[DOMAIN]["shares"]
     current = next((x for x in shares.for_list(msg["entity_id"]) if x["id"] == msg["link_id"]), None)
     if current is None:
-        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Link nicht gefunden")
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, error("link_not_found"))
         return
     check, add = msg.get("check", current["check"]), msg.get("add", current["add"])
     hours: Any = msg["hours"] if "hours" in msg else False

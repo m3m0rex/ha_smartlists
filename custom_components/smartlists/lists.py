@@ -25,6 +25,7 @@ from .itemtext import join_offer, offer_packs, split_offer
 from .own import permissions_for, role_for
 from .learning import Learning
 from .notes import get_notes
+from .texts import error
 
 
 def _extras(hass: HomeAssistant):
@@ -105,12 +106,12 @@ def suggest_scope(hass: HomeAssistant, entity_id: str) -> set[str] | None:
 
 def _state(hass: HomeAssistant, entity_id: str):
     if not entity_id.startswith(f"{TODO_DOMAIN}."):
-        raise ListError(f"{entity_id} ist keine To-do-Liste")
+        raise ListError(error("not_a_todo_list", name=entity_id))
     state = hass.states.get(entity_id)
     if state is None:
-        raise ListError(f"Liste {entity_id} gibt es nicht (mehr)")
+        raise ListError(error("list_gone", name=entity_id))
     if state.state == "unavailable":
-        raise ListError(f"Liste {state.attributes.get(ATTR_FRIENDLY_NAME, entity_id)} ist gerade nicht erreichbar")
+        raise ListError(error("list_unavailable", name=state.attributes.get(ATTR_FRIENDLY_NAME, entity_id)))
     return state
 
 
@@ -134,7 +135,7 @@ async def _call(hass: HomeAssistant, service: str, data: dict[str, Any], context
     try:
         await hass.services.async_call(TODO_DOMAIN, service, data, blocking=True, context=context)
     except ServiceValidationError as err:
-        raise ListError(str(err) or "Für diese Liste nicht erlaubt") from err
+        raise ListError(str(err) or error("list_not_allowed")) from err
 
 
 def _platform(hass: HomeAssistant, entity_id: str) -> str | None:
@@ -184,7 +185,7 @@ async def get_list(hass: HomeAssistant, entity_id: str, user: Any | None = None,
     """Alles, was die Karte zum Anzeigen braucht. Mit `user` gelten bei eigenen Listen dessen Freigaben."""
     state = _state(hass, entity_id)
     if not notes_allowed(hass, entity_id, user):
-        raise ListError("Diese Notizliste gehört zu einem anderen Konto.")
+        raise ListError(error("notes_other_account"))
     learning = _learning(hass)
     perms = list_permissions(hass, entity_id)
     own = access_entity(hass, entity_id)
@@ -192,7 +193,7 @@ async def get_list(hass: HomeAssistant, entity_id: str, user: Any | None = None,
     if own is not None:
         role = own_role(hass, entity_id, user)
         if role is None:
-            raise ListError("Diese Liste ist nicht für dich freigegeben.")
+            raise ListError(error("list_not_shared"))
         rp = permissions_for(role)
         perms = {k: perms.get(k, False) and rp[k] for k in perms}
         own_info = {"role": role, "owner": own._owner_name, "owner_id": own.data.get("owner"),
@@ -235,7 +236,8 @@ async def get_list(hass: HomeAssistant, entity_id: str, user: Any | None = None,
                 tag["color"] = raw["person_color"]  # je Quell-Liste eine eigene Farbe
             info["tags"] = [*info["tags"], tag]
         if store_prefix and not plain and not any(t["kind"] == "store" for t in info["tags"]):
-            info = _derived_store(learning, extras, info, store_prefix, entity_id, raw.get("source_entity"))
+            # Mit gewähltem Angebot gilt dessen Markt – der Standard-Markt der Liste käme sonst als zweiter dazu
+            info = _derived_store(learning, extras, info, store_prefix, entity_id, raw.get("source_entity"), offer)
         foreign = bool(raw.get("foreign"))
         # Preis: Angebot der App > von Hand/zuletzt bezahlt (Integration)
         # total = für die Menge auf der Liste, unit_price = je Einheit (bzw. Stück)
@@ -254,6 +256,7 @@ async def get_list(hass: HomeAssistant, entity_id: str, user: Any | None = None,
             price = {"total": round(float(own_price) * qty, 2), "unit_price": own_price, "source": "manual"}
         elif extras and not plain and auto_price and (p := extras.price_for(info["name"])):
             price = {"total": round(float(p["price"]) * qty, 2), "unit_price": p["price"], "source": p.get("source", "manual"), "at": p.get("at")}
+        in_cart = extras.cart_state(entity_id, raw["uid"]) if extras else (None, False)
         items.append(
             {
                 **info,
@@ -262,7 +265,9 @@ async def get_list(hass: HomeAssistant, entity_id: str, user: Any | None = None,
                 "soft_by": soft.get(raw["uid"]) or None,
                 "link_added": raw["uid"] in via_link,
                 "link_by": via_link.get(raw["uid"]) or None,
-                "checked_at": (extras.checked_at.get(entity_id) or {}).get(raw["uid"]) if extras else None,
+                "checked_at": in_cart[0],
+                # kombinierte Liste: der Einkauf wurde in der Quell-Liste schon beendet – zählt nicht mehr als „im Wagen“
+                "trip_done": bool(raw["checked"]) and in_cart[1],
                 # 4.0: Stern (Favoriten stehen oben), Fälligkeit und Erinnerung je Eintrag
                 **item_marks(extras, entity_id, raw["uid"]),
                 "uid": raw["uid"],
@@ -309,7 +314,7 @@ async def get_list(hass: HomeAssistant, entity_id: str, user: Any | None = None,
 
 
 def _derived_store(learning: Learning, extras: Any, info: dict[str, Any], prefix: str, entity_id: str,
-                   source: str | None) -> dict[str, Any]:
+                   source: str | None, offer: dict[str, Any] | None = None) -> dict[str, Any]:
     """Markt ohne @ – nur beim Lesen, der Artikel selbst bleibt unverändert (z. B. per Sprache oder aus Google Keep):
     ein Markt des Haushalts als Wort im Namen ("Milch Rewe"), sonst der Standard-Markt der Liste (bei einer
     kombinierten Liste ihr eigener, sonst der der Quell-Liste). derived sagt der Karte, woher der Markt kommt."""
@@ -320,7 +325,7 @@ def _derived_store(learning: Learning, extras: Any, info: dict[str, Any], prefix
         value, derived = hit[0], "text"
         cid, origin = learning.resolve(hit[1])
         info = {**info, "name": hit[1], "category": cid, "category_source": origin}
-    elif extras:
+    elif extras and not (offer and not offer.get("expired")):
         settings = extras.list_settings
         value = (settings.get(entity_id) or {}).get("default_store") or ((settings.get(source) or {}).get("default_store") if source else None)
         derived = "default" if value else None
@@ -399,10 +404,10 @@ async def add_item(
     if not from_share:
         text, typed = _typed_price(hass, entity_id, text)
     if not text:
-        raise ListError("Leerer Artikel")
+        raise ListError(error("item_empty"))
     perms = list_permissions(hass, entity_id)
     if not perms["add"]:
-        raise ListError("Zu dieser Liste kann nichts hinzugefügt werden")
+        raise ListError(error("list_cannot_add"))
     before = {i["uid"] for i in await raw_items(hass, entity_id)}
     data: dict[str, Any] = {"entity_id": entity_id, "item": text}
     if note and perms["note"]:
@@ -438,7 +443,7 @@ async def update_item(
     if text is not None and text.strip():
         current = next((i for i in await raw_items(hass, entity_id) if i["uid"] == uid), None)
         if current is None:
-            raise ListError("Artikel nicht gefunden – die Liste wird neu geladen")
+            raise ListError(error("item_not_found"))
         text, typed = _typed_price(hass, entity_id, text.strip())
         text = text or current["text"]
         if typed is not None and (extras := _extras(hass)) is not None:
@@ -533,14 +538,14 @@ async def move_item(
 ) -> dict[str, Any]:
     """In eine andere Liste verschieben bzw. kopieren. Text, Notiz und Häkchen wandern mit."""
     if target == entity_id:
-        raise ListError("Ziel ist dieselbe Liste")
+        raise ListError(error("same_target"))
     item = next((i for i in await raw_items(hass, entity_id) if i["uid"] == uid), None)
     if item is None:
-        raise ListError("Artikel nicht gefunden – die Liste wird neu geladen")
+        raise ListError(error("item_not_found"))
     if not copy:
         perms = list_permissions(hass, entity_id)
         if not perms["delete"] or item.get("foreign"):
-            raise ListError("Aus dieser Liste darf nichts entfernt werden – nur Kopieren ist möglich")
+            raise ListError(error("list_copy_only"))
     result = await add_item(hass, target, item["text"], item.get("note", ""), item["checked"], context)
     if not copy:
         await remove_items(hass, entity_id, [uid], context)

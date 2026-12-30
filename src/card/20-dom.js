@@ -144,12 +144,27 @@ function slDueText(due, t, lang) {
 
 // SmartDiscounts installiert? Geladen oder als Dashboard-Ressource eingetragen (HACS trägt sie dort ein).
 let SL_DC_CHECK = null;
-function slDiscountsInstalled(hass) {
-  if (window.SmartDiscounts || customElements.get("smartdiscounts-card")) return Promise.resolve(true);
+function slDiscountsUrl(hass) {
   if (!SL_DC_CHECK && hass && hass.callWS) {
     SL_DC_CHECK = hass.callWS({ type: "lovelace/resources" })
-      .then((list) => (list || []).some((r) => /smartdiscounts/i.test(String(r.url || ""))))
-      .catch(() => { SL_DC_CHECK = null; return false; });
+      .then((list) => ((list || []).find((r) => /smartdiscounts/i.test(String(r.url || ""))) || {}).url || "")
+      .catch(() => { SL_DC_CHECK = null; return ""; });
   }
-  return SL_DC_CHECK || Promise.resolve(false);
+  return SL_DC_CHECK || Promise.resolve("");
+}
+function slDiscountsInstalled(hass) {
+  if (window.SmartDiscounts || customElements.get("smartdiscounts-card")) return Promise.resolve(true);
+  return slDiscountsUrl(hass).then((url) => !!url);
+}
+// Home Assistant lädt die Ressourcen erst mit dem ersten Dashboard. Wer direkt auf die SmartLists-Seite geht, sähe keine
+// Angebote – dann die eingetragene Datei hier laden (gleiche Adresse: der Browser führt sie trotzdem nur einmal aus).
+let SL_DC_LOAD = null;
+function slLoadDiscounts(hass) {
+  if (window.SmartDiscounts) return Promise.resolve(false);
+  if (!SL_DC_LOAD) {
+    SL_DC_LOAD = slDiscountsUrl(hass)
+      .then((url) => (url ? import(new URL(url, location.origin).href).then(() => !!window.SmartDiscounts) : false))
+      .catch((e) => { SL_DC_LOAD = null; slWarn("smartdiscounts", e); return false; });
+  }
+  return SL_DC_LOAD;
 }

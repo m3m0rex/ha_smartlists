@@ -24,6 +24,7 @@ from . import itemtext
 from .categories import CATEGORY_IDS, normalize
 from . import storage
 from .const import DOMAIN, WATCH_ALL
+from .texts import error
 
 _LOGGER = logging.getLogger(__name__)
 STORAGE_KEY = storage.key("extras")
@@ -213,11 +214,11 @@ class Extras:
         self.expenses = list(data.get("expenses") or [])[-MAX_EXPENSES:]
         self.templates = dict(data.get("templates") or {})
         self.barcodes = dict(data.get("barcodes") or {})
-        self.checked_at = {k: dict(v) for k, v in (data.get("checked_at") or {}).items()}
+        self.checked_at = self._by_source(data.get("checked_at"))
         self.trips = dict(data.get("trips") or {})
         self.list_ids = {str(k): str(v) for k, v in (data.get("list_ids") or {}).items()}
         self.list_settings = dict(data.get("list_settings") or {})
-        self.item_prices = {k: dict(v) for k, v in (data.get("item_prices") or {}).items() if isinstance(v, dict)}
+        self.item_prices = self._by_source(data.get("item_prices"))
         self.item_marks = {k: {u: dict(m) for u, m in v.items() if isinstance(m, dict)}
                            for k, v in (data.get("item_marks") or {}).items() if isinstance(v, dict)}
         self.watch = [str(x) for x in (data.get("watch") or []) if isinstance(x, str) and x.strip()][:60]
@@ -230,6 +231,19 @@ class Extras:
         await self._async_load_watch({str(u): dict(v) for u, v in (data.get("watch_users") or {}).items() if isinstance(v, dict) and v.get("lists")})
         self.price_log = {k: list(v)[-MAX_PRICE_LOG:] for k, v in (data.get("price_log") or {}).items() if isinstance(v, list)}
         self.mealplan = {k: [x for x in v if isinstance(x, str)] for k, v in (data.get("mealplan") or {}).items() if isinstance(v, list)}
+
+    @classmethod
+    def _by_source(cls, raw: Any) -> dict[str, dict[str, Any]]:
+        """{Liste: {uid: Wert}} – Einträge kombinierter Listen („quelle::uid“, bis 4.4 dort gemerkt) zur Quell-Liste."""
+        out: dict[str, dict[str, Any]] = {}
+        for entity_id, values in (raw if isinstance(raw, dict) else {}).items():
+            for uid, value in (values if isinstance(values, dict) else {}).items():
+                key, inner = cls.mark_key(entity_id, uid)
+                if key == entity_id:
+                    out.setdefault(key, {})[inner] = value  # an der Liste selbst gemerkt: gilt
+                else:
+                    out.setdefault(key, {}).setdefault(inner, value)
+        return out
 
     def _data(self) -> dict[str, Any]:
         return {"store_order": self.store_order, "prices": self.prices, "expenses": self.expenses,
@@ -285,7 +299,7 @@ class Extras:
     def set_store_order(self, store: str, order: list[str] | None, zone: str | None = None) -> dict[str, list[str]]:
         key = store.strip().lstrip("@").lower() + (f"@{zone}" if zone else "")
         if not key or key.startswith("@"):
-            raise ValueError("Markt fehlt")
+            raise ValueError(error("store_missing"))
         clean = [c for c in dict.fromkeys(order or []) if c in CATEGORY_IDS]
         if clean:
             # fehlende Kategorien hinten anhängen, damit nichts „verschwindet“
@@ -510,11 +524,11 @@ class Extras:
     def add_watch_list(self, user_id: str, name: str) -> str:
         user, name = self.watch_user(user_id), " ".join(str(name).split())[:40]
         if not name:
-            raise ValueError("Name fehlt")
+            raise ValueError(error("name_missing"))
         if len(user["lists"]) >= MAX_WATCH_LISTS:
-            raise ValueError(f"Höchstens {MAX_WATCH_LISTS} Merklisten")
+            raise ValueError(error("max_watch_lists", n=MAX_WATCH_LISTS))
         if any(x["name"].lower() == name.lower() for x in user["lists"]):
-            raise ValueError("Eine Merkliste mit diesem Namen gibt es schon")
+            raise ValueError(error("watch_exists"))
         list_id = secrets.token_hex(4)
         user["lists"].append({"id": list_id, "name": name, "names": []})
         self._save_watch(user_id)
@@ -534,15 +548,15 @@ class Extras:
                 self._save_watch(user_id)
                 return
             if not admin:
-                raise ValueError("Umbenennen und Löschen kann nur, wer die Liste angelegt hat")
+                raise ValueError(error("watch_only_creator"))
             user_id, list_id = found[0], found[1]["id"]
         user = self.watch_user(user_id)
         target = next((x for x in user["lists"] if x["id"] == list_id), None)
         if target is None:
-            raise ValueError("Diese Merkliste gibt es nicht")
+            raise ValueError(error("watch_not_found"))
         if delete:
             if len(user["lists"]) == 1:
-                raise ValueError("Die letzte Merkliste kann nicht gelöscht werden")
+                raise ValueError(error("watch_last"))
             user["lists"].remove(target)
             if user.get("default") == list_id:
                 user["default"] = user["lists"][0]["id"]
@@ -550,9 +564,9 @@ class Extras:
             if name is not None:
                 name = " ".join(str(name).split())[:40]
                 if not name:
-                    raise ValueError("Name fehlt")
+                    raise ValueError(error("name_missing"))
                 if any(x is not target and x["name"].lower() == name.lower() for x in user["lists"]):
-                    raise ValueError("Eine Merkliste mit diesem Namen gibt es schon")
+                    raise ValueError(error("watch_exists"))
                 target["name"] = name
             if default:
                 user["default"] = list_id
@@ -563,10 +577,10 @@ class Extras:
         """Teilen: mit allen im Haushalt oder mit ausgewählten Personen. Nur wer die Liste angelegt hat (oder ein Admin)."""
         found = self._resolve_watch(user_id, list_id)
         if found is None:
-            raise ValueError("Diese Merkliste gibt es nicht")
+            raise ValueError(error("watch_not_found"))
         owner, lst = found
         if owner != user_id and not admin:
-            raise ValueError("Teilen kann nur, wer die Liste angelegt hat")
+            raise ValueError(error("watch_only_creator_share"))
         users = [str(u) for u in dict.fromkeys(users or []) if u and u != owner][:50]
         if to_all or users:
             lst["share"] = {"all": bool(to_all), "users": users}
@@ -579,7 +593,7 @@ class Extras:
         """Eine mit mir geteilte Liste behalten oder ausblenden, und ob sie mich benachrichtigt."""
         found = self._resolve_watch(user_id, list_id)
         if found is None or found[0] == user_id:
-            raise ValueError("Diese Merkliste ist nicht mit dir geteilt")
+            raise ValueError(error("watch_not_shared"))
         owner, lst = found
         member = {**self.watch_member(lst, user_id)}
         if state in ("kept", "hidden"):
@@ -605,7 +619,9 @@ class Extras:
 
     @callback
     def set_item_price(self, entity_id: str, uid: str, price: float | None) -> None:
-        """Preis je Einheit für genau diesen Eintrag (None = entfernen)."""
+        """Preis je Einheit für genau diesen Eintrag (None = entfernen) – gemerkt bei der Quell-Liste, damit er in der
+        kombinierten und in der ursprünglichen Liste steht."""
+        entity_id, uid = self.mark_key(entity_id, uid)
         marks = self.item_prices.setdefault(entity_id, {})
         if price is None:
             if marks.pop(uid, None) is None:
@@ -617,6 +633,7 @@ class Extras:
         self._save()
 
     def item_price(self, entity_id: str, uid: str) -> float | None:
+        entity_id, uid = self.mark_key(entity_id, uid)
         return (self.item_prices.get(entity_id) or {}).get(uid)
 
     # ---------- Stern, Fälligkeit, Erinnerung ----------
@@ -653,7 +670,7 @@ class Extras:
                     mark.pop(k, None)
             else:
                 if not DUE_RE.match(str(due)):
-                    raise ValueError("Datum ungültig")
+                    raise ValueError(error("date_invalid"))
                 if mark.get("due") != due:
                     mark.pop("sent", None)  # neues Datum: wieder erinnern
                 mark["due"] = str(due)
@@ -700,7 +717,7 @@ class Extras:
         if mark is None:
             return
         if gone:
-            mark["gone"] = True
+            mark["gone"] = int(time.time())
         else:
             mark.pop("gone", None)
         self._save()
@@ -894,6 +911,7 @@ class Extras:
 
     @callback
     def mark_checked(self, entity_id: str, uid: str, checked: bool) -> None:
+        entity_id, uid = self.mark_key(entity_id, uid)
         marks = self.checked_at.setdefault(entity_id, {})
         if checked:
             marks[uid] = int(time.time())
@@ -903,6 +921,14 @@ class Extras:
         else:
             marks.pop(uid, None)
         self._save()
+
+    def cart_state(self, entity_id: str, uid: str) -> tuple[int | None, bool]:
+        """(abgehakt um, gehört zu einem schon beendeten Einkauf). Das Zweite gibt es nur in kombinierten Listen: der
+        Einkauf wurde in der Quell-Liste beendet."""
+        key, inner = self.mark_key(entity_id, uid)
+        at = (self.checked_at.get(key) or {}).get(inner)
+        ended = self.trips.get(key) if key != entity_id else None
+        return at, bool(ended) and (at is None or at < ended)
 
     @callback
     def finish_trip(self, entity_id: str, also: list[str] | tuple[str, ...] = ()) -> int:
@@ -985,13 +1011,13 @@ class Extras:
     def save_template(self, template_id: str | None, name: str, items: list[str], emoji: str = "", servings: int | None = None) -> str:
         name = name.strip()[:60]
         if not name:
-            raise ValueError("Name fehlt")
+            raise ValueError(error("name_missing"))
         items = [str(i).strip()[:200] for i in items if str(i).strip()][:100]
         if not items:
-            raise ValueError("Vorlage ohne Artikel")
+            raise ValueError(error("template_empty"))
         tid = template_id or secrets.token_hex(4)
         if tid not in self.templates and len(self.templates) >= MAX_TEMPLATES:
-            raise ValueError(f"Höchstens {MAX_TEMPLATES} Vorlagen")
+            raise ValueError(error("max_templates", n=MAX_TEMPLATES))
         self.templates[tid] = {"name": name, "emoji": (emoji or "")[:4], "servings": int(servings) if servings else None, "items": items}
         self._save()
         return tid
@@ -1018,18 +1044,65 @@ class Extras:
         self._save()
 
     # ---- Export ------------------------------------------------------------------------
+    # Nicht dabei: Merklisten (persönlich) und die Kennungen der Listen (gelten nur in dieser Installation)
+    NOT_EXPORTED = ("watch", "watch_settings", "watch_seen", "watch_users", "list_ids")
+
     def export(self) -> dict[str, Any]:
-        return self._data()
+        return {k: v for k, v in self._data().items() if k not in self.NOT_EXPORTED}
+
+    def _known_list(self, entity_id: str) -> bool:
+        states = getattr(self.hass, "states", None)
+        return states is None or states.get(entity_id) is not None
 
     @callback
-    def import_data(self, data: dict[str, Any]) -> None:
+    def import_data(self, data: dict[str, Any], replace: bool = False) -> dict[str, int]:
+        """Gegenstück zu export(): alles, was dort steht. Vorhandenes bleibt, Importiertes ergänzt bzw. überschreibt
+        Gleiches (replace: ersetzt es ganz). Was zu einer Liste gehört, nur für Listen, die es hier gibt."""
         if not isinstance(data, dict):
-            return
-        self.store_order.update({k: v for k, v in (data.get("store_order") or {}).items() if isinstance(v, list)})
-        self.prices.update(data.get("prices") or {})
-        self.templates.update(data.get("templates") or {})
-        self.barcodes.update(data.get("barcodes") or {})
+            return {}
+        number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
+        section = lambda key: data[key] if isinstance(data.get(key), dict) else {}  # noqa: E731
+        texts = lambda v: [x for x in v if isinstance(x, str)] if isinstance(v, list) else []  # noqa: E731
+        marks = {"due", "remind", "by", "name", "sent", "fav", "cal", "repeat", "closed", "gone", "tok"}
+        incoming: dict[str, dict[str, Any]] = {
+            "store_order": {k: [c for c in texts(v) if c in CATEGORY_IDS] for k, v in section("store_order").items()},
+            "prices": {k: v for k, v in section("prices").items() if isinstance(v, dict) and number(v.get("price"))},
+            "price_log": {k: [e for e in v if isinstance(e, dict) and number(e.get("price"))][-MAX_PRICE_LOG:]
+                          for k, v in section("price_log").items() if isinstance(v, list)},
+            "templates": {k: {**v, "items": texts(v.get("items"))} for k, v in section("templates").items()
+                          if isinstance(v, dict) and isinstance(v.get("name"), str) and texts(v.get("items"))},
+            "barcodes": {k: v for k, v in section("barcodes").items() if isinstance(v, dict)},
+            "mealplan": {k: texts(v) for k, v in section("mealplan").items() if DUE_RE.match(str(k)) and texts(v)},
+            "list_settings": {k: v for k, v in section("list_settings").items() if isinstance(v, dict)},
+            "trips": {k: v for k, v in section("trips").items() if number(v)},
+            "checked_at": {k: {u: t for u, t in v.items() if number(t)} for k, v in self._by_source(section("checked_at")).items()},
+            "item_prices": {k: {u: p for u, p in v.items() if number(p)} for k, v in self._by_source(section("item_prices")).items()},
+            "item_marks": {k: {u: {f: x for f, x in m.items() if f in marks} for u, m in v.items()
+                               if isinstance(m, dict) and (not m.get("due") or DUE_RE.match(str(m["due"])))}
+                           for k, v in section("item_marks").items() if isinstance(v, dict)},
+        }
+        per_list = ("list_settings", "trips", "checked_at", "item_prices", "item_marks")
+        nested = ("checked_at", "item_prices", "item_marks")
+        for key in per_list:
+            incoming[key] = {k: v for k, v in incoming[key].items() if self._known_list(k)}
+        counts: dict[str, int] = {}
+        for key, new in incoming.items():
+            target: dict[str, Any] = getattr(self, key)
+            if replace and key in data:
+                target.clear()
+            for k, v in new.items():
+                target[k] = {**target.get(k, {}), **v} if key in nested else v
+            if new:
+                counts[key] = len(new)
+        expenses = [e for e in data.get("expenses") or [] if isinstance(e, dict) and number(e.get("t")) and number(e.get("amount"))
+                    and isinstance(e.get("name"), str) and isinstance(e.get("list"), str)] if isinstance(data.get("expenses"), list) else []
+        have = {} if replace and "expenses" in data else {self.expense_id(e): e for e in self.expenses}
+        have.update({self.expense_id(e): e for e in expenses})  # dieselbe Buchung nicht doppelt
+        self.expenses = sorted(have.values(), key=lambda e: e["t"])[-MAX_EXPENSES:]
+        if expenses:
+            counts["expenses"] = len(expenses)
         self._save()
+        return counts
 
 
 def ingredient_text(ing: dict[str, Any]) -> str:

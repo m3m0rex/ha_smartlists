@@ -17,6 +17,7 @@ from homeassistant.helpers.storage import Store
 from .categories import CATEGORY_IDS, MAX_TERMS, CategoryIndex, _lang, build_index, load_builtin_packs, normalize, normalize_pack
 from . import storage
 from .const import DOMAIN, SIGNAL_LEARNING_CHANGED
+from .texts import error
 
 STORAGE_KEY = storage.key("packs")
 MAX_CUSTOM = 20
@@ -73,7 +74,7 @@ class Packs:
         known = self._all()
         ids = [i for i in dict.fromkeys(ids) if i in known]
         if not ids:
-            raise ValueError("Mindestens ein Pack muss aktiv sein")
+            raise ValueError(error("pack_one_active"))
         self.active = ids
         self._save()
         self._rebuild()
@@ -85,7 +86,7 @@ class Packs:
             pack["name"] = name.strip()[:60]
         pid = self._custom_id(pack["name"])
         if pid not in self.custom and len(self.custom) >= MAX_CUSTOM:
-            raise ValueError(f"Höchstens {MAX_CUSTOM} eigene Packs")
+            raise ValueError(error("max_packs", n=MAX_CUSTOM))
         pack.pop("builtin", None)
         self.custom[pid] = pack
         if activate and pid not in self.active:
@@ -98,7 +99,7 @@ class Packs:
     @callback
     def delete_custom(self, pid: str) -> None:
         if pid not in self.custom:
-            raise ValueError("Nur eigene Packs können gelöscht werden")
+            raise ValueError(error("pack_only_own"))
         self.custom.pop(pid)
         self.active = [p for p in self.active if p != pid] or ["de"]
         self._save()
@@ -111,9 +112,9 @@ class Packs:
         name = name.strip()[:60] or "Eigenes Pack"
         pid = self._custom_id(name)
         if pid in self.custom:
-            raise ValueError("Ein eigenes Pack mit diesem Namen gibt es schon")
+            raise ValueError(error("pack_exists"))
         if len(self.custom) >= MAX_CUSTOM:
-            raise ValueError(f"Höchstens {MAX_CUSTOM} eigene Packs")
+            raise ValueError(error("max_packs", n=MAX_CUSTOM))
         self.custom[pid] = {"name": name, "language": _lang(language) if language else "", "version": 1, "terms": {}, "products": []}
         self.active.insert(0, pid)
         self._save()
@@ -129,7 +130,7 @@ class Packs:
         if pid in self.custom:
             return pid
         if pid not in self.builtin:
-            raise ValueError("Pack nicht gefunden")
+            raise ValueError(error("pack_not_found"))
         xid = f"custom_{pid}_plus"
         if xid not in self.custom:
             base = self.builtin[pid]
@@ -144,7 +145,7 @@ class Packs:
         """Stichwörter eines Packs (für eingebaute inkl. Ergänzungen), gefiltert und seitenweise."""
         packs = self._all()
         if pid not in packs:
-            raise ValueError("Pack nicht gefunden")
+            raise ValueError(error("pack_not_found"))
         merged = dict(packs[pid]["terms"])
         changed: set[str] = set()
         xid = f"custom_{pid}_plus"
@@ -171,9 +172,9 @@ class Packs:
             elif cid in CATEGORY_IDS:
                 pack["terms"][term] = cid
             else:
-                raise ValueError(f"Unbekannte Kategorie: {cid}")
+                raise ValueError(error("unknown_category", name=cid))
         if len(pack["terms"]) > MAX_TERMS:
-            raise ValueError(f"Pack hat mehr als {MAX_TERMS} Stichwörter")
+            raise ValueError(error("pack_too_many", n=MAX_TERMS))
         if name and target == pid:
             pack["name"] = name.strip()[:60]
         self._save()

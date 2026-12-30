@@ -59,3 +59,20 @@ SIGNAL_DATA_CHANGED = f"{DOMAIN}_data_changed"
 # statt einer Listen-Kennung: alle Merklisten des Benutzers zusammen
 WATCH_ALL = "all"
 SUBENTRY_APPS = "apps"  # die Gruppe „SmartLists Go“ mit den verbundenen Apps auf der Seite der Integration (apps_group.py)
+
+
+def find_device(registry, identifier: tuple[str, str]):
+    """Gerät von SmartLists zu seiner Kennung. Ab Home Assistant 2026.12 heißt die Suche async_get_devices,
+    async_get_device entfällt mit 2027.8."""
+    if hasattr(registry, "async_get_devices"):
+        return next(iter(registry.async_get_devices(identifiers={identifier})), None)
+    return registry.async_get_device(identifiers={identifier})
+
+
+def via_device(registry, identifier: tuple[str, str]) -> dict:
+    """„Verbunden über“ für DeviceInfo: ab Home Assistant 2026.12 mit der ID des Geräts, davor mit seiner Kennung
+    (via_device entfällt mit 2027.8). Gibt es das Gerät noch nicht, bleibt eine vorhandene Verbindung, wie sie ist."""
+    if not hasattr(registry, "async_get_devices"):
+        return {"via_device": identifier}
+    device = find_device(registry, identifier)
+    return {"via_device_id": device.id} if device is not None else {}

@@ -22,6 +22,7 @@ from homeassistant.helpers.storage import Store
 
 from . import storage
 from .const import DOMAIN
+from .texts import error
 
 STORAGE_KEY = storage.key("notes")
 # Entity-Ids der App: todo.ha_smartlists_note, …_note_2, ältere todo.ha_smartlists_note_<name>/notiz_<name>
@@ -152,9 +153,9 @@ async def async_create_notes_list(hass: HomeAssistant, user: Any, name: str = ""
         result = await hass.config_entries.flow.async_init(
             "local_todo", context={"source": "user"}, data={"todo_list_name": f"ha_smartlists_notes_{slug}"})
     except Exception as err:  # noqa: BLE001 – z. B. Local To-do nicht verfügbar
-        raise ValueError(f"Notizliste konnte nicht angelegt werden: {err}") from err
+        raise ValueError(error("notes_failed_error", error=err)) from err
     if result.get("type") != "create_entry":
-        raise ValueError("Notizliste konnte nicht angelegt werden (gibt es den Namen schon?).")
+        raise ValueError(error("notes_failed_name"))
     entity_id = None
     for _ in range(40):  # Entität erscheint kurz nach dem Einrichten
         new = [s.entity_id for s in hass.states.async_all("todo") if s.entity_id not in before]
@@ -163,7 +164,7 @@ async def async_create_notes_list(hass: HomeAssistant, user: Any, name: str = ""
             break
         await asyncio.sleep(0.25)
     if entity_id is None:
-        raise ValueError("Notizliste angelegt, aber noch nicht gefunden – gleich noch einmal laden.")
+        raise ValueError(error("notes_not_ready"))
     # schöner Name in HA, die ID bleibt technisch (wie bei der App)
     er.async_get(hass).async_update_entity(entity_id, name=f"HA Smartlists Notes {label}")
     notes = hass.data[DOMAIN]["notes"]

@@ -24,15 +24,12 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN, SUBENTRY_COMBINED, SUBENTRY_OWN, SUBENTRY_OWN_GROUP
+from .texts import error, message, section
 
 _LOGGER = logging.getLogger(__name__)
 
-_LABEL = {"de": "Eigene Listen", "en": "Own lists", "fr": "Listes propres", "es": "Listas propias",
-          "it": "Liste proprie", "pl": "Własne listy", "nl": "Eigen lijsten"}
-
-
 def group_label(hass: HomeAssistant) -> str:
-    return _LABEL.get((hass.config.language or "en").split("-")[0], _LABEL["en"])
+    return section("list", hass.config.language)["own_lists"]
 
 
 async def _owner_name(hass: HomeAssistant, owner: str | None) -> str:
@@ -82,9 +79,9 @@ async def async_add_list(hass: HomeAssistant, owner: str, title: str, shares: di
     Wer Artikel mitgeben will, schreibt vorher den Speicher smartlists.own.<list_id> (siehe migrate.py)."""
     entry = main_entry(hass)
     if entry is None:
-        raise ValueError("SmartLists ist nicht eingerichtet.")
+        raise ValueError(error("not_setup"))
     list_id = list_id or uuid.uuid4().hex
-    item = {"title": title.strip()[:60] or "Liste", "owner": owner, "shares": dict(shares or {})}
+    item = {"title": title.strip()[:60] or message("list"), "owner": owner, "shares": dict(shares or {})}
     g = the_group(entry)
     if g is None:
         sub = ConfigSubentry(data=MappingProxyType({"lists": {list_id: item}}), subentry_type=SUBENTRY_OWN_GROUP,
@@ -101,7 +98,7 @@ async def async_update_list(hass: HomeAssistant, list_id: str, *, title: str | N
     entry = main_entry(hass)
     g, data = find(entry, list_id) if entry else (None, None)
     if g is None or data is None:
-        raise ValueError("Keine eigene SmartLists-Liste.")
+        raise ValueError(error("not_own_list"))
     new = {**data}
     if title is not None and title.strip():
         new["title"] = title.strip()[:60]
@@ -161,12 +158,10 @@ def async_remove_list(hass: HomeAssistant, list_id: str) -> None:
     entry = main_entry(hass)
     g, _ = find(entry, list_id) if entry else (None, None)
     if g is None:
-        raise ValueError("Keine eigene SmartLists-Liste.")
+        raise ValueError(error("not_own_list"))
     if used := combined_using(entry, _entity_id_of(hass, list_id)):
         names = ", ".join(f"„{n}“" for n in used)
-        raise ValueError(f"Diese Liste gehört zur kombinierten Liste {names}. Nimm sie dort zuerst heraus, dann lässt sie sich löschen."
-                         if str(hass.config.language).startswith("de") else
-                         f"This list is part of the combined list {', '.join(used)}. Remove it there first, then it can be deleted.")
+        raise ValueError(error("list_in_combined", names=names))
     _drop_entity(hass, list_id)
     title = str(((g.data.get("lists") or {}).get(list_id) or {}).get("title") or "")
     _remove_from_group(hass, entry, g, list_id)
@@ -194,8 +189,10 @@ def _drop_entity(hass: HomeAssistant, list_id: str) -> None:
         _registry().async_get(hass).async_remove(eid)
     from homeassistant.helpers import device_registry as dr
 
+    from .const import find_device
+
     devreg = dr.async_get(hass)
-    if (device := devreg.async_get_device(identifiers={(DOMAIN, f"list_own_{list_id}")})) is not None:
+    if (device := find_device(devreg, (DOMAIN, f"list_own_{list_id}"))) is not None:
         devreg.async_remove_device(device.id)
 
 

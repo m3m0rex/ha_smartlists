@@ -14,6 +14,10 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install pytest
+      # Pull Requests dürfen nur src/lang/ ändern: hier bauen, statt von Übersetzern die gebauten Dateien zu verlangen
+      - name: Sprachdateien und Karte bauen
+        if: github.event_name == 'pull_request'
+        run: python scripts/build_card.py
       - run: python -m pytest -q tests
       - name: Karte – Syntax
         run: node --check custom_components/smartlists/www/smartlists-card.js

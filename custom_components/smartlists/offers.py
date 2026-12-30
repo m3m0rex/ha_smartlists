@@ -16,6 +16,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 
 from .const import DOMAIN
+from .itemtext import money
+from .texts import message as message_text, section
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -317,8 +319,8 @@ def _key(term: str, offer: dict[str, Any]) -> str:
 
 
 def _watch_lines(fresh: list[tuple[str, dict[str, Any]]]) -> str:
-    lines = [f"{term}: {o['name']} – {o['price']:.2f}".replace(".", ",") + f" ({o['store']}"
-             + (f", bis {o['until'][8:10]}.{o['until'][5:7]}." if o["until"] else "") + ")" for term, o in fresh[:12]]
+    lines = [f"{term}: {o['name']} – {money(o['price'])} ({o['store']}"
+             + (f", {message_text('until')} {o['until'][8:10]}.{o['until'][5:7]}." if o["until"] else "") + ")" for term, o in fresh[:12]]
     if len(fresh) > 12:
         lines.append(f"+{len(fresh) - 12}")
     return "\n".join(lines)
@@ -327,7 +329,7 @@ def _watch_lines(fresh: list[tuple[str, dict[str, Any]]]) -> str:
 async def _watch_send(hass: HomeAssistant, targets: list[dict[str, Any]], message: str, tag: str, title: str | None = None) -> None:
     from .notify import async_get_notifier
 
-    title = title or "🏷️ Angebot für deine Merkliste"
+    title = title or message_text("offer_title")
     for target in targets:
         try:
             if target.get("kind") == "hass":
@@ -400,10 +402,8 @@ async def async_notify_watch_shared(hass: HomeAssistant, owner_name: str, list_n
     extras = hass.data.get(DOMAIN, {}).get("extras")
     if extras is None:
         return
-    de = str(hass.config.language).startswith("de")
-    title = "👥 Geteilte Merkliste" if de else "👥 Shared watch list"
-    text = (f"{owner_name} hat „{list_name}“ mit dir geteilt. Unter Merkliste: Behalten oder Ausblenden." if de
-            else f"{owner_name} shared “{list_name}” with you. Under Watch list: keep or hide it.")
+    t = section("messages", hass.config.language)
+    title, text = t["watch_shared_title"], t["watch_shared"].format(who=owner_name, list=list_name)
     admins = await _admin_ids(hass, user_ids)
     for user_id in user_ids:
         user = extras.watch_users.get(user_id) or {}

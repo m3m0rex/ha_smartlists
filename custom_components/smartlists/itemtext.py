@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import re
 from typing import Any
+from .texts import error, message
 
 TAG_KINDS = ("store", "person", "tag")
 DEFAULT_TAG_RULES: list[dict[str, str]] = [
@@ -87,7 +88,7 @@ class ParsedItem:
 def validate_rules(rules: Any) -> list[dict[str, str]]:
     """Regeln prüfen; wirft ValueError mit verständlicher Meldung."""
     if not isinstance(rules, list):
-        raise ValueError("Regeln müssen eine Liste sein")
+        raise ValueError(error("rules_not_list"))
     seen: set[str] = set()
     kinds: set[str] = set()
     clean: list[dict[str, str]] = []
@@ -95,13 +96,13 @@ def validate_rules(rules: Any) -> list[dict[str, str]]:
         prefix = str(rule.get("prefix", "")).strip()
         kind = str(rule.get("kind", "")).strip()
         if len(prefix) != 1 or prefix not in ALLOWED_PREFIXES:
-            raise ValueError(f"Ungültiges Zeichen '{prefix}' – erlaubt: {' '.join(ALLOWED_PREFIXES)}")
+            raise ValueError(error("prefix_invalid", prefix=prefix, allowed=" ".join(ALLOWED_PREFIXES)))
         if kind not in TAG_KINDS:
-            raise ValueError(f"Unbekannte Art '{kind}'")
+            raise ValueError(error("kind_unknown", kind=kind))
         if prefix in seen:
-            raise ValueError(f"Zeichen '{prefix}' ist doppelt vergeben")
+            raise ValueError(error("prefix_twice", prefix=prefix))
         if kind in kinds:
-            raise ValueError(f"Für jede Art nur ein Zeichen ('{kind}' ist doppelt)")
+            raise ValueError(error("kind_twice", kind=kind))
         seen.add(prefix)
         kinds.add(kind)
         clean.append({"prefix": prefix, "kind": kind})
@@ -347,30 +348,38 @@ def join_offer(note: str, raw_line: str) -> str:
     return f"{note}\n{raw_line}" if note else raw_line
 
 
+CURRENCY = "€"  # Währung des Haushalts (learning setzt sie)
+
+
+def money(value: float) -> str:
+    """„1,99 €“ – Dezimalzeichen nach der Sprache von Home Assistant."""
+    return f"{value:.2f}".replace(".", message("decimal")) + f" {CURRENCY}"
+
+
 def offer_summary(offer: dict[str, Any]) -> str:
     """Lesbare Zeile für Oberflächen ohne Badges, z.B. „🏷️ REWE · 0,39 € · bis 14.11.“."""
     parts = [f"🏷️ {offer['store_label']}"]
     if offer.get("price") is not None:
-        price = f"{offer['price']:.2f}".replace(".", ",") + " €"
+        price = money(offer["price"])
         if offer.get("old_price") is not None:
-            price += f" (statt {offer['old_price']:.2f}".replace(".", ",") + " €)"
+            price += f" ({message('instead_of')} {money(offer['old_price'])})"
         parts.append(price)
     if offer.get("discount"):
         parts.append(str(offer["discount"]))
     if offer.get("bonus"):
         b = offer["bonus"]
-        amount = f"{b['value']:g} %" if b["kind"] == "pct" else f"{b['value']:.2f}".replace(".", ",") + " €"
-        parts.append(f"🎁 {amount} Bonus".replace(".", ","))
+        amount = f"{b['value']:g} %".replace(".", message("decimal")) if b["kind"] == "pct" else money(b["value"])
+        parts.append(f"🎁 {amount} Bonus")
     from datetime import date
 
     start = str(offer.get("valid_from") or "")[:10]
     if start and start > date.today().isoformat():  # aus der Vorschau: gilt noch nicht
         d = start.split("-")
         if len(d) == 3:
-            parts.append(f"ab {d[2]}.{d[1]}.{d[0]}")
+            parts.append(f"{message('from')} {d[2]}.{d[1]}.{d[0]}")
     if offer.get("valid_until"):
         d = offer["valid_until"][:10].split("-")
-        parts.append(("abgelaufen " if offer.get("expired") else "bis ") + (f"{d[2]}.{d[1]}." if len(d) == 3 else offer["valid_until"]))
+        parts.append((message("expired") if offer.get("expired") else message("until")) + " " + (f"{d[2]}.{d[1]}." if len(d) == 3 else offer["valid_until"]))
     return " · ".join(parts)
 
 

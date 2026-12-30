@@ -24,6 +24,7 @@ from . import itemtext
 from .categories import FALLBACK_ID, CategoryIndex, normalize
 from . import storage
 from .const import DOMAIN, SIGNAL_LEARNING_CHANGED
+from .texts import LANGUAGES, error
 
 STORAGE_KEY = storage.key("learning")
 STORAGE_VERSION = 1
@@ -59,7 +60,7 @@ USER_SETTINGS: dict[str, Any] = {
     "menu_layout": "layout",
     "shop_menu_layout": "layout",
     "shop_press_result": ("menu", "delete", "off"),
-    "ui_language": ("auto", "de", "en", "fr", "es", "it", "pl", "nl"),  # Sprache der Oberfläche (auch anders als HA)  # Einkaufsmodus: lange drücken = löschen (mit Rückgängig)
+    "ui_language": ("auto", *LANGUAGES),  # Sprache der Oberfläche (auch anders als HA)  # Einkaufsmodus: lange drücken = löschen (mit Rückgängig)
     "shop_untagged": bool,
     "shop_auto_store": bool,
     "shop_finish": ("shopping", "always", "never"),  # Knopf „Einkauf beendet“ in der Summenleiste
@@ -257,7 +258,7 @@ class Learning:
             self.manual.pop(key, None)
         else:
             if not self.categories.valid(category_id):
-                raise ValueError(f"Unbekannte Kategorie {category_id}")
+                raise ValueError(error("unknown_category", name=category_id))
             self.manual[key] = category_id
             self.learned[key] = category_id
             self._resort()
@@ -484,12 +485,12 @@ class Learning:
         """zones = komplette Liste; zone = eine Zone (add=True: hinzufügen, sonst ersetzen; None = alle lösen)."""
         key = itemtext.store_name(store).lower()
         if not key:
-            raise ValueError("Markt fehlt")
+            raise ValueError(error("store_missing"))
         current = self.store_zones
         new = list(zones) if zones is not None else ([*current.get(key, []), zone] if add and zone else [zone] if zone else [])
         new = list(dict.fromkeys(z for z in new if z))
         if any(not z.startswith("zone.") for z in new):
-            raise ValueError("Keine Zone (zone.…)")
+            raise ValueError(error("not_a_zone"))
         if new:
             current[key] = new
         else:
@@ -517,11 +518,11 @@ class Learning:
         Leerzeichen werden zu "-" – sonst ließe sich der Markt im Artikeltext nicht angeben."""
         value = itemtext.store_name(value)
         if not value:
-            raise ValueError("Bitte einen Marktnamen angeben")
+            raise ValueError(error("store_missing"))
         favs = [v for v in self.automation.get("favorite_stores") or [] if str(v).lower() != value.lower()]
         if not remove:
             if len(favs) >= 30:
-                raise ValueError("Höchstens 30 Märkte")
+                raise ValueError(error("max_stores", n=30))
             favs.append(value)
         self.automation["favorite_stores"] = favs
         self._changed()
@@ -565,7 +566,7 @@ class Learning:
     def import_data(self, data: dict[str, Any], replace: bool = False) -> dict[str, int]:
         """Merge (Standard): Vorhandenes bleibt, Importiertes ergänzt/überschreibt gleiche Wörter."""
         if not isinstance(data, dict) or data.get("smartlists_export") != EXPORT_VERSION:
-            raise ValueError("Keine SmartLists-Exportdatei (oder neuere Version)")
+            raise ValueError(error("import_invalid"))
         counts = {}
         for key in ("manual", "learned", "history", "tag_history"):
             incoming = data.get(key) or {}
@@ -824,6 +825,7 @@ class Learning:
     # Badges & Farben (Haushalt)
     # ------------------------------------------------------------------
     def _apply_appearance(self) -> None:
+        itemtext.CURRENCY = currency_symbols(self.appearance)[0]
         itemtext.STORE_OVERRIDES.clear()
         for key, v in self.appearance.get("values", {}).items():
             kind, _, value = key.partition(":")
@@ -975,23 +977,23 @@ def validate_ui(settings: dict[str, Any]) -> dict[str, Any]:
     for key, value in settings.items():
         allowed = USER_SETTINGS.get(key)
         if allowed is None:
-            raise ValueError(f"Unbekannte Einstellung {key}")
+            raise ValueError(error("setting_unknown", key=key))
         if allowed is bool:
             if not isinstance(value, bool):
-                raise ValueError(f"{key} muss an/aus sein")
+                raise ValueError(error("setting_invalid", key=key, value=value))
         elif allowed == "entity":
             if not isinstance(value, str) or (value and not value.startswith("todo.")):
-                raise ValueError(f"{key}: keine To-do-Liste")
+                raise ValueError(error("setting_invalid", key=key, value=value))
         elif allowed == "layout":
             if (not isinstance(value, list) or len(value) > len(MENU_ITEMS)
                     or any(not isinstance(x, list) or len(x) != 2 or x[0] not in MENU_ITEMS or x[1] not in MENU_PLACES for x in value)
                     or len({x[0] for x in value}) != len(value)):
-                raise ValueError(f"{key}: ungültiges Menü")
+                raise ValueError(error("setting_invalid", key=key, value=value))
         elif allowed == "actions":
             if not isinstance(value, list) or any(v not in MENU_ACTIONS for v in value):
-                raise ValueError(f"{key}: ungültige Menü-Einträge")
+                raise ValueError(error("setting_invalid", key=key, value=value))
         elif value not in allowed:
-            raise ValueError(f"{key}: ungültiger Wert {value}")
+            raise ValueError(error("setting_invalid", key=key, value=value))
         clean[key] = value
     return clean
 

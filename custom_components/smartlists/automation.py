@@ -30,6 +30,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from . import lists
 from .const import DOMAIN
 from .itemtext import normalize_list_name
+from .texts import error, section
 
 _LOGGER = logging.getLogger(__name__)
 EVENT_SHOPPING = f"{DOMAIN}_shopping"
@@ -119,35 +120,9 @@ async def query_items(hass: HomeAssistant, entity_ids: list[str] | None, *, stor
     return out
 
 
-# Antworten von Assist je Sprache (Sprache des Gesprächs, sonst Englisch)
-SPEECH: dict[str, dict[str, str]] = {
-    "de": {"and": "und", "at": "bei", "which_list": "Auf welche Liste? Lege unter SmartLists eine Standard-Liste für Assist fest.",
-           "added": "{items}{store} steht jetzt auf {list}.", "nothing": "Nichts zu besorgen{store}.",
-           "count": "{n} Artikel{store}: {items}{more}.", "more": " und {n} weitere", "dec": ","},
-    "en": {"and": "and", "at": "at", "which_list": "Which list? Set a default list for Assist under SmartLists.",
-           "added": "Added {items}{store} to {list}.", "nothing": "Nothing to buy{store}.",
-           "count": "{n} items{store}: {items}{more}.", "more": " and {n} more", "dec": "."},
-    "fr": {"and": "et", "at": "chez", "which_list": "Sur quelle liste ? Choisis une liste par défaut pour Assist dans SmartLists.",
-           "added": "{items}{store} ajouté à {list}.", "nothing": "Rien à acheter{store}.",
-           "count": "{n} articles{store} : {items}{more}.", "more": " et {n} autres", "dec": ","},
-    "es": {"and": "y", "at": "en", "which_list": "¿En qué lista? Elige una lista predeterminada para Assist en SmartLists.",
-           "added": "{items}{store} añadido a {list}.", "nothing": "Nada que comprar{store}.",
-           "count": "{n} artículos{store}: {items}{more}.", "more": " y {n} más", "dec": ","},
-    "it": {"and": "e", "at": "da", "which_list": "Su quale lista? Imposta una lista predefinita per Assist in SmartLists.",
-           "added": "{items}{store} aggiunto a {list}.", "nothing": "Niente da comprare{store}.",
-           "count": "{n} articoli{store}: {items}{more}.", "more": " e altri {n}", "dec": ","},
-    "pl": {"and": "i", "at": "w", "which_list": "Na którą listę? Ustaw domyślną listę dla Assist w SmartLists.",
-           "added": "Dodano {items}{store} do {list}.", "nothing": "Nic do kupienia{store}.",
-           "count": "{n} produktów{store}: {items}{more}.", "more": " i {n} więcej", "dec": ","},
-    "nl": {"and": "en", "at": "bij", "which_list": "Op welke lijst? Stel onder SmartLists een standaardlijst voor Assist in.",
-           "added": "{items}{store} staat nu op {list}.", "nothing": "Niets te halen{store}.",
-           "count": "{n} artikelen{store}: {items}{more}.", "more": " en nog {n}", "dec": ","},
-}
-
-
 def _speech(language: str | None) -> dict[str, str]:
-    code = (language or "en").split("-")[0].lower()
-    return SPEECH.get(code, SPEECH["en"])
+    """Antworten von Assist in der Sprache des Gesprächs (unbekannt: Englisch)."""
+    return section("speech", language)
 
 
 def spoken_list(items: list[dict[str, Any]], language: str | None = "de") -> str:
@@ -330,7 +305,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 raise Unauthorized(context=call.context)
         entries = hass.config_entries.async_entries(DOMAIN)
         if not entries:
-            raise lists.ListError("SmartLists ist nicht eingerichtet")
+            raise lists.ListError(error("not_setup"))
         return await removal_backup.async_create(hass, entries[0], "manual") or {}
 
     hass.services.async_register(DOMAIN, "create_backup", _create_backup, supports_response=SupportsResponse.OPTIONAL)
@@ -339,7 +314,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         extras = hass.data[DOMAIN]["extras"]
         tid = call.data["template"] if call.data["template"] in extras.templates else extras.find_template(call.data["template"])
         if tid is None:
-            raise lists.ListError(f"Vorlage nicht gefunden: {call.data['template']}")
+            raise lists.ListError(error("template_not_found_name", name=call.data["template"]))
         return await add_template_items(hass, call.data["entity_id"], tid, call.data.get("servings"), [], call.context)
 
     hass.services.async_register(DOMAIN, "add_template", _add_template, schema=vol.Schema({
@@ -358,7 +333,7 @@ async def add_template_items(hass: HomeAssistant, entity_id: str, template_id: s
     learning = _learning(hass)
     tpl = extras.templates.get(template_id)
     if tpl is None:
-        raise lists.ListError("Vorlage nicht gefunden")
+        raise lists.ListError(error("template_not_found"))
     factor = servings / tpl["servings"] if servings and tpl.get("servings") else 1
     current = await lists.raw_items(hass, entity_id)
     added = increased = 0

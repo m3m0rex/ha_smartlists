@@ -22,33 +22,24 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
+from .texts import code as text_language, error, section
 
 PACKS_DIR = Path(__file__).parent / "packs"
 FALLBACK_ID = "sonstiges"
 MAX_TERMS = 50_000
 
 # Feste Kategorien: Reihenfolge = Sortierung (grob wie ein Rundgang durch den Markt)
-CATEGORY_DEFS: list[tuple[str, str, dict[str, str]]] = [
-    ("obst_gemuese", "🥬", {"de": "Obst & Gemüse", "en": "Fruit & veg", "fr": "Fruits & légumes", "es": "Frutas y verduras", "it": "Frutta e verdura", "pl": "Owoce i warzywa", "nl": "Groente & fruit"}),
-    ("fleisch", "🥩", {"de": "Fleisch- & Fischtheke", "en": "Meat & fish", "fr": "Viande & poisson", "es": "Carne y pescado", "it": "Carne e pesce", "pl": "Mięso i ryby", "nl": "Vlees & vis"}),
-    ("kuehlung", "🥛", {"de": "Kühlung", "en": "Chilled & dairy", "fr": "Frais & produits laitiers", "es": "Refrigerados y lácteos", "it": "Freschi e latticini", "pl": "Nabiał i chłodzone", "nl": "Zuivel & gekoeld"}),
-    ("grundnahrung", "🥫", {"de": "Konserven & Trockensortiment", "en": "Pantry & tins", "fr": "Épicerie & conserves", "es": "Despensa y conservas", "it": "Dispensa e scatolame", "pl": "Spiżarnia i konserwy", "nl": "Voorraad & conserven"}),
-    ("backwaren", "🍞", {"de": "Brot & Backwaren", "en": "Bread & bakery", "fr": "Pain & boulangerie", "es": "Pan y bollería", "it": "Pane e prodotti da forno", "pl": "Pieczywo", "nl": "Brood & bakkerij"}),
-    ("getraenke", "🥤", {"de": "Getränke", "en": "Drinks", "fr": "Boissons", "es": "Bebidas", "it": "Bevande", "pl": "Napoje", "nl": "Dranken"}),
-    ("suessigkeiten", "🍫", {"de": "Süßwaren & Snacks", "en": "Sweets & snacks", "fr": "Confiserie & snacks", "es": "Dulces y snacks", "it": "Dolci e snack", "pl": "Słodycze i przekąski", "nl": "Snoep & snacks"}),
-    ("haushalt", "🧹", {"de": "Haushalt", "en": "Household", "fr": "Entretien", "es": "Hogar y limpieza", "it": "Casa e pulizia", "pl": "Chemia domowa", "nl": "Huishouden"}),
-    ("drogerie", "🧴", {"de": "Drogerie", "en": "Personal care", "fr": "Hygiène & beauté", "es": "Higiene y belleza", "it": "Igiene e bellezza", "pl": "Drogeria", "nl": "Verzorging"}),
-    ("tiefkuehl", "❄️", {"de": "Tiefkühl", "en": "Frozen", "fr": "Surgelés", "es": "Congelados", "it": "Surgelati", "pl": "Mrożonki", "nl": "Diepvries"}),
-    ("tierbedarf", "🐕", {"de": "Tierbedarf", "en": "Pets", "fr": "Animaux", "es": "Mascotas", "it": "Animali", "pl": "Zwierzęta", "nl": "Huisdieren"}),
-    ("sonstiges", "📦", {"de": "Sonstiges", "en": "Other", "fr": "Autres", "es": "Otros", "it": "Altro", "pl": "Inne", "nl": "Overig"}),
+# (Namen je Sprache: src/lang/<sprache>.json, Abschnitt server → category)
+CATEGORY_DEFS: list[tuple[str, str]] = [
+    ("obst_gemuese", "🥬"), ("fleisch", "🥩"), ("kuehlung", "🥛"), ("grundnahrung", "🥫"), ("backwaren", "🍞"), ("getraenke", "🥤"),
+    ("suessigkeiten", "🍫"), ("haushalt", "🧹"), ("drogerie", "🧴"), ("tiefkuehl", "❄️"), ("tierbedarf", "🐕"), ("sonstiges", "📦"),
 ]
 CATEGORY_IDS = [c[0] for c in CATEGORY_DEFS]
-LANGUAGES = ("de", "en", "fr", "es", "it", "pl", "nl")
 # Kategorien des App-Formats (Anzeigename oder ID, ältere Namen) → ID
 _APP_CATEGORY = {
     **{cid: cid for cid in CATEGORY_IDS},
     "konserven": "grundnahrung",
-    **{f"{emoji} {names['de']}": cid for cid, emoji, names in CATEGORY_DEFS},
+    **{f"{emoji} {section('category', 'de')[cid]}": cid for cid, emoji in CATEGORY_DEFS},
     "🥩 Fleisch": "fleisch", "🥫 Konserven": "grundnahrung", "🍞 Backwaren": "backwaren", "🍫 Süßigkeiten": "suessigkeiten",
 }
 
@@ -60,8 +51,7 @@ def normalize(name: str) -> str:
 
 
 def _lang(language: str | None) -> str:
-    code = (language or "de").split("-")[0].lower()
-    return code if code in LANGUAGES else "en"
+    return text_language(language or "de")
 
 
 def match_class(term: str, key: str) -> int:
@@ -189,9 +179,9 @@ class CategoryIndex:
 
     def label(self, category_id: str, language: str | None = None) -> str:
         lang = _lang(language) if language else self.language
-        for cid, emoji, names in CATEGORY_DEFS:
+        for cid, emoji in CATEGORY_DEFS:
             if cid == category_id:
-                return f"{emoji} {names.get(lang) or names['en']}"
+                return f"{emoji} {section('category', lang)[cid]}"
         return category_id
 
     def rank(self, category_id: str) -> int:
@@ -220,7 +210,7 @@ def build_index(packs: list[dict[str, Any]], language: str) -> CategoryIndex:
 def normalize_pack(raw: Any, fallback_name: str = "Eigenes Pack") -> dict[str, Any]:
     """Pack prüfen und ins einheitliche Format bringen. Wirft ValueError mit verständlicher Meldung."""
     if not isinstance(raw, dict):
-        raise ValueError("Pack muss ein JSON-Objekt sein")
+        raise ValueError(error("pack_not_object"))
     terms: dict[str, str] = {}
     products: list[list[str]] = []
     skipped = 0
@@ -237,7 +227,7 @@ def normalize_pack(raw: Any, fallback_name: str = "Eigenes Pack") -> dict[str, A
                 products.append([str(item["displayName"]), str(item.get("defaultUnit") or ""), cid])
     else:
         if not isinstance(raw.get("terms"), dict):
-            raise ValueError("Pack braucht \"terms\": {\"stichwort\": \"kategorie_id\", …}")
+            raise ValueError(error("pack_needs_terms", example='"terms": {"keyword": "category_id", …}'))
         for term, cat in raw["terms"].items():
             cid = _APP_CATEGORY.get(str(cat))
             if cid is None or not str(term).strip():
@@ -248,9 +238,9 @@ def normalize_pack(raw: Any, fallback_name: str = "Eigenes Pack") -> dict[str, A
             if isinstance(p, (list, tuple)) and len(p) >= 3 and _APP_CATEGORY.get(str(p[2])):
                 products.append([str(p[0]), str(p[1] or ""), _APP_CATEGORY[str(p[2])]])
     if not terms:
-        raise ValueError("Pack enthält keine gültigen Stichwörter (Kategorie-IDs: " + ", ".join(CATEGORY_IDS) + ")")
+        raise ValueError(error("pack_no_terms", ids=", ".join(CATEGORY_IDS)))
     if len(terms) > MAX_TERMS:
-        raise ValueError(f"Pack hat mehr als {MAX_TERMS} Stichwörter")
+        raise ValueError(error("pack_too_many", n=MAX_TERMS))
     return {
         "name": str(raw.get("name") or raw.get("sourceNote") or fallback_name)[:60],
         "language": _lang(raw.get("language")) if raw.get("language") else "",

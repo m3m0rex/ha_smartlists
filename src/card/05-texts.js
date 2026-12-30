@@ -1,4 +1,4 @@
-// Texte der Oberfläche: je Sprache eine Datei in src/lang/card/<sprache>.json (de.json ist die Vorlage).
+// Texte der Oberfläche: je Sprache eine Datei src/lang/<sprache>.json, Abschnitt „card“ (de.json ist die Vorlage).
 // scripts/build_card.py setzt sie hier ein; fehlende Einträge einer Sprache kommen aus en.json.
 /*__TEXTS__*/
 

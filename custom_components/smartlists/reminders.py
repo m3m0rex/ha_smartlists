@@ -15,15 +15,11 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .texts import section
 
 _LOGGER = logging.getLogger(__name__)
 INTERVAL = timedelta(minutes=1)
-# Knöpfe in der Benachrichtigung der Companion-App: (Erledigt, Morgen erinnern)
-_ACTIONS = {"de": ("Erledigt", "Morgen erinnern"), "en": ("Done", "Remind me tomorrow"), "fr": ("Fait", "Rappeler demain"),
-            "es": ("Hecho", "Recordar mañana"), "it": ("Fatto", "Ricordamelo domani"), "pl": ("Gotowe", "Przypomnij jutro"),
-            "nl": ("Klaar", "Morgen herinneren")}
 ACTION_DONE, ACTION_LATER = "SMARTLISTS_DONE_", "SMARTLISTS_LATER_"
-_TITLE = {"de": "⏰ Fällig", "en": "⏰ Due", "fr": "⏰ À faire", "es": "⏰ Pendiente", "it": "⏰ In scadenza", "pl": "⏰ Termin", "nl": "⏰ Te doen"}
 
 
 def message(name: str, list_name: str, due: str) -> str:
@@ -87,7 +83,8 @@ async def async_check(hass: HomeAssistant) -> int:
         if not item:
             continue  # abgehakt oder gelöscht: nichts zu melden
         state = hass.states.get(entity_id)
-        title = _TITLE.get(str(hass.config.language)[:2], _TITLE["en"])
+        t = section("reminder", hass.config.language)
+        title = t["title"]
         text = message(str(item.get("summary") or mark.get("name") or ""), state.name if state else "", str(mark["due"]))
         try:
             delivered = False
@@ -99,8 +96,7 @@ async def async_check(hass: HomeAssistant) -> int:
                 targets = settings.get("targets") or []
                 if targets:
                     token = extras.mark_token(entity_id, uid)
-                    done, later = _ACTIONS.get(str(hass.config.language)[:2], _ACTIONS["en"])
-                    actions = [{"action": ACTION_DONE + token, "title": done}, {"action": ACTION_LATER + token, "title": later}] if token else None
+                    actions = [{"action": ACTION_DONE + token, "title": t["done"]}, {"action": ACTION_LATER + token, "title": t["tomorrow"]}] if token else None
                     errors = await notifier._deliver_all(settings, title, text, f"smartlists_due_{uid}", actions)
                     delivered = len(errors) < len(targets)
             if not delivered:

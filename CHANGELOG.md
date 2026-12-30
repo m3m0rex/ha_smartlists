@@ -4,6 +4,43 @@ All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [4.5.0] – 2026-12-30
+
+### Added
+- **Choose an offer while typing.** If there are matching offers for what you type (e.g. "Toast"), the suggestions show
+  the item without an offer first and below it the three cheapest offers with store, price, price per unit and validity.
+  An offer is only added when you tap it; Enter and ＋ always add the plain item. Needs the SmartDiscounts card.
+- **Error messages in your language.** About 100 messages existed only in German; they are now available in all seven
+  languages. The same goes for notifications about shared watch lists and offers.
+- **Every language is one file** (`src/lang/<code>.json`) – a new language needs nothing else, and missing texts are shown in
+  English. How to help without knowing GitHub: see [Translations](src/lang/README.md).
+
+- **"Finish your last shopping?"** If the "in cart" total is from an earlier day and there are new items on the list, the
+  card asks once a day whether to finish that shopping. *Later* hides the question for today.
+
+### Changed
+- **The offer hint on an item no longer names a store or price.** It showed the cheapest offer of all stores and looked
+  as if that offer had been chosen. It now only says how many offers there are ("Offers: 3") – tap it to choose one.
+- The default store of a list no longer limits which offers are suggested. A store written in the item (`@Store`) does.
+
+### Fixed
+- An item with a chosen offer no longer shows the default store of the list next to the store of the offer.
+- Offers from next week's leaflet show "valid from" when choosing and on the item.
+- **Import brings back everything the export contains** – also expenses, price history, meal plan, list settings, due
+  dates and favourites. What belongs to a list is imported for lists that exist here; an expense is never doubled.
+  Watch lists are personal and not part of the file.
+- **The expenses sensor uses your currency** (it always said €); so do the text of an offer in Home Assistant's to-do view
+  and watch list notifications. Their wording is no longer German for everyone.
+- **Combined lists**: a price typed for a single item is now shown in the original list as well, finishing the shopping in
+  the original list also resets the total in the combined one, and with "check off here only" purchases count for
+  "Bought often".
+- **Calendar**: the event of an item that is deleted outside of SmartLists is removed too.
+- **Offers on the SmartLists page** appear right away. Until now they only showed up after a dashboard had been opened.
+- Lists are recognised correctly at the start of Home Assistant. An error in the log ("calls async_dispatcher_send from a
+  thread") stopped this after the first list.
+- Prepared for coming versions of Home Assistant: outdated calls around devices and connected apps replaced; no more error in the log when
+  lists are added or deleted.
+
 ## [4.4.1] – 2026-12-30
 
 ### Added

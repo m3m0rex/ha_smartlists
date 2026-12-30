@@ -1184,7 +1184,7 @@
   _langSection() {
     const t = this._t;
     const status = h("span", { class: "ok2" });
-    const names = { auto: t.ui_lang_auto, de: "Deutsch", en: "English", fr: "Français", es: "Español", it: "Italiano", pl: "Polski", nl: "Nederlands" };
+    const names = { auto: t.ui_lang_auto, ...SL_LANG_NAMES };
     const cur = (this._userUi && this._userUi.ui_language) || "auto";
     const pick = async (v) => {
       try {
@@ -1247,14 +1247,27 @@
   }
   _inTrip(d, items) {
     const since = this._tripSince(d);
-    return items.filter((i) => !since || (i.checked_at && i.checked_at >= since));
+    return items.filter((i) => !i.trip_done && (!since || (i.checked_at && i.checked_at >= since)));
   }
-  // Betrag „im Wagen“, wenn auf der ganzen Liste nichts mehr offen ist und niemand „Einkauf beendet“ gewählt hat (sonst 0)
+  // Noch laufender Einkauf, nach dem gefragt wird: { sum, old } oder null. Entweder ist auf der ganzen Liste nichts mehr
+  // offen – oder es ist ein alter: seit gestern oder länger nichts abgehakt, inzwischen steht aber Neues auf der Liste
   _openCart(d) {
-    if (d.items.some((i) => !i.checked)) { this._tripLater = false; return 0; }  // es geht weiter: später neu fragen
-    if (this._tripLater || this._searchQuery || this._config.show_prices === false || (this._ui && this._ui.shop_finish === "never")
-      || !d.permissions.toggle || this._isOffline()) return 0;
-    return slSum(this._inTrip(d, d.items));
+    const allDone = !d.items.some((i) => !i.checked);
+    if (!allDone) this._tripLater = false;  // es geht weiter: beim nächsten Mal wieder fragen
+    if (this._searchQuery || this._config.show_prices === false || (this._ui && this._ui.shop_finish === "never")
+      || !d.permissions.toggle || this._isOffline()) return null;
+    const cart = this._inTrip(d, d.items.filter((i) => i.checked)), sum = slSum(cart);
+    if (!sum) return null;
+    if (allDone) return this._tripLater ? null : { sum, old: false };
+    const last = Math.max(0, ...cart.map((i) => i.checked_at || 0)), start = new Date(); start.setHours(0, 0, 0, 0);
+    if (this._shopping || last * 1000 >= start.getTime()) return null;
+    try { if (localStorage.getItem(`smartlists-triplater:${this._config.entity}`) === slToday()) return null; } catch (e) { /* */ }
+    return { sum, old: true };
+  }
+  _askTripLater(old) {
+    if (old) { try { localStorage.setItem(`smartlists-triplater:${this._config.entity}`, slToday()); } catch (e) { /* */ } }  // heute nicht mehr
+    else this._tripLater = true;
+    this._renderList();
   }
   async _endTrip(reopen) {
     const t = this._t;

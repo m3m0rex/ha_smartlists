@@ -21,8 +21,8 @@ Zum Ausprobieren ohne Installation: Auf [ha-smartlists.com](https://ha-smartlist
 - **Listen kombinieren:** Die Listen von Anna und Max werden zu einer gemeinsamen Liste – jede bleibt eine normale `todo.*`-Entität.
 - **Einkaufsmodus:** große Zeilen, Gänge in der Reihenfolge deines Markts, offline nutzbar.
 - **Teilen:** per Link und QR-Code ohne Konto in Home Assistant – mit Passwort, Laufzeit und Rechten.
-- **Angebote:** Die mitgelieferte Karte zeigt, was von deiner Liste gerade im Angebot ist – und wo am günstigsten.
-- **Lernt mit:** Kategorien, Vorschläge und „Häufig gekauft“ je Liste, in sechs Sprachen.
+- **Angebote:** Die Karte SmartDiscounts (eigenes Paket in HACS) zeigt, was von deiner Liste gerade im Angebot ist – und wo am günstigsten.
+- **Lernt mit:** Kategorien, Vorschläge und „Häufig gekauft“ je Liste, in sieben Sprachen.
 
 <table>
 <tr>

@@ -22,6 +22,7 @@ from homeassistant.helpers.storage import Store
 
 from . import storage
 from .const import DOMAIN
+from .texts import error, message
 
 STORAGE_KEY = storage.key("devices")
 STORAGE_VERSION = 1
@@ -67,7 +68,7 @@ class Devices:
     def register(self, device_id: str, info: dict[str, Any], user_id: str, user_name: str) -> dict[str, Any]:
         device_id = str(device_id).strip()[:64]
         if not device_id:
-            raise ValueError("device_id fehlt")
+            raise ValueError(error("device_id_missing"))
         now = int(time.time())
         known = self.devices.get(device_id)
         if known is None and len(self.devices) >= MAX_DEVICES:
@@ -82,7 +83,7 @@ class Devices:
             value = info.get(key)
             if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= limit:
                 entry[key] = int(value)
-        entry.setdefault("name", entry.get("model") or "Gerät")
+        entry.setdefault("name", entry.get("model") or message("device"))
         if isinstance(info.get("app_lists"), list):
             entry["app_lists"] = _clean_app_lists(info["app_lists"])
         entry.update(last_seen=now, user_id=user_id, user_name=user_name)

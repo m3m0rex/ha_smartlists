@@ -17,6 +17,7 @@ from .ws_common import (
     _may_see,
     _packs,
 )
+from .texts import error
 
 
 @websocket_api.websocket_command(
@@ -33,7 +34,7 @@ def ws_app_backup_save(hass: HomeAssistant, connection: websocket_api.ActiveConn
     existing = backups.backups.get(msg["device_id"].strip()[:64])
     # fremdes Backup (anderer Benutzer) nicht überschreiben – außer als Admin
     if existing and existing.get("user_id") != connection.user.id and not connection.user.is_admin:
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Backup gehört einem anderen Benutzer.")
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, error("backup_other_user"))
         return
     try:
         info = backups.save(msg["device_id"], msg["profile_name"], msg["data"], connection.user.id, connection.user.name or "")
@@ -55,7 +56,7 @@ def ws_app_backups(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
 @callback
 def ws_app_backup_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     if not _may_see(hass, connection, msg["device_id"]):
-        connection.send_error(msg["id"], "not_found", "Backup nicht gefunden.")
+        connection.send_error(msg["id"], "not_found", error("backup_not_found"))
         return
     b = _backups(hass).backups[msg["device_id"]]
     connection.send_result(msg["id"], {**_backups(hass).describe(msg["device_id"]), "data": b["data"]})
@@ -65,7 +66,7 @@ def ws_app_backup_get(hass: HomeAssistant, connection: websocket_api.ActiveConne
 @callback
 def ws_app_backup_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     if not _may_see(hass, connection, msg["device_id"]):
-        connection.send_error(msg["id"], "not_found", "Backup nicht gefunden.")
+        connection.send_error(msg["id"], "not_found", error("backup_not_found"))
         return
     _backups(hass).delete(msg["device_id"])
     connection.send_result(msg["id"], {})
@@ -124,7 +125,7 @@ def ws_pack_export(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     try:
         connection.send_result(msg["id"], _packs(hass).export(msg["pack_id"]))
     except KeyError:
-        connection.send_error(msg["id"], "not_found", "Pack nicht gefunden.")
+        connection.send_error(msg["id"], "not_found", error("pack_not_found"))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smartlists/notes"})

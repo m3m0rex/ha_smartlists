@@ -61,24 +61,30 @@ def async_move(hass: HomeAssistant, entry: ConfigEntry, subentry_id: str | None)
     if subentry_id is None:
         return 0
     devreg, entreg = dr.async_get(hass), er.async_get(hass)
-    if not _accepts(devreg.async_update_device, "add_config_subentry_id", "remove_config_subentry_id") \
+    direct = _accepts(devreg.async_update_device, "new_config_subentry_id")  # ab 2026.12: in einem Schritt
+    if not (direct or _accepts(devreg.async_update_device, "add_config_subentry_id", "remove_config_subentry_id")) \
             or not _accepts(entreg.async_update_entity, "config_subentry_id"):
         return 0
     moved = 0
     for device in dr.async_entries_for_config_entry(devreg, entry.entry_id):
         if not is_app_device(device.identifiers):
             continue
-        subs = (getattr(device, "config_entries_subentries", None) or {}).get(entry.entry_id) or set()
+        if hasattr(device, "config_subentry_id"):  # ab 2026.12 gehört ein Gerät zu genau einem Eintrag
+            subs = {device.config_subentry_id}
+        else:
+            subs = (getattr(device, "config_entries_subentries", None) or {}).get(entry.entry_id) or set()
         if subentry_id in subs and subs == {subentry_id}:
             continue
-        if subentry_id not in subs:
+        if not direct and subentry_id not in subs:
             devreg.async_update_device(device.id, add_config_entry_id=entry.entry_id, add_config_subentry_id=subentry_id)
         # erst die Sensoren umhängen, dann die alte Zuordnung des Geräts lösen – sonst räumt HA sie mit weg
         for ent in er.async_entries_for_device(entreg, device.id, include_disabled_entities=True):
             if ent.config_entry_id == entry.entry_id and str(ent.unique_id).startswith("app_") \
                     and getattr(ent, "config_subentry_id", None) != subentry_id:
                 entreg.async_update_entity(ent.entity_id, config_subentry_id=subentry_id)
-        for old in subs - {subentry_id}:
+        if direct:
+            devreg.async_update_device(device.id, new_config_subentry_id=subentry_id)
+        for old in set() if direct else subs - {subentry_id}:
             devreg.async_update_device(device.id, remove_config_entry_id=entry.entry_id, remove_config_subentry_id=old)
         moved += 1
     if moved:

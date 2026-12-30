@@ -57,6 +57,7 @@ class SmartListsCard extends HTMLElement {
       hass.connection.addEventListener("disconnected", () => this._render());
     }
     if (first && this._offQueue().length) setTimeout(() => this._flushOffline(), 1500);
+    if (first && this._config.show_offer_hints !== false) slLoadDiscounts(hass).then((loaded) => { if (loaded && this._data) this._render(); });
     if (this._config.view === "mealplan") { this._renderMealPlanView(); return; }
     if (first || !this._cfg) this._loadConfig();
     if (first) this._loadUserUi();
@@ -437,8 +438,7 @@ class SmartListsCard extends HTMLElement {
     const open = shown.filter((i) => !i.checked);
     // im Einkaufsmodus: im Wagen ist nur, was in diesem Einkauf abgehakt wurde – nicht alles, was unter „Erledigt“ liegt
     if (this._shopping && this._shopSince) this._touchShop();
-    const since = this._tripSince(d);
-    const cart = shown.filter((i) => i.checked && (!since || (i.checked_at && i.checked_at >= since)));
+    const cart = this._inTrip(d, shown.filter((i) => i.checked));
     // Trefferzahl schon hier, der Kopf wird vor der Liste gezeichnet
     this._hitCount = this._searchQuery ? d.items.filter((i) => this._passesFilters(i) && this._matches(i, d)).length : 0;
     fill(this._headEl, 

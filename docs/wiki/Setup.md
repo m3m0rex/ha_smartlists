@@ -31,7 +31,7 @@ Global → Voice, backup, defaults → Run setup again*.
    **meal plan** and **statistics and expenses** (can be switched on later under *General settings → Global → Extras*).
 7. **Done** – a summary; *Set up* applies everything at once.
 
-The assistant is available in all six languages of the interface.
+The assistant is available in all languages of the interface.
 
 ### Run again or start from scratch
 

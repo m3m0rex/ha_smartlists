@@ -18,6 +18,7 @@ from .ws_common import (
     _main_entry,
     _own_list,
 )
+from .texts import error
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smartlists/users"})
@@ -70,16 +71,16 @@ async def ws_share(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     """Freigabe setzen (role) oder entfernen (role = null). Nur Besitzer und Admins."""
     entity, data = _own_list(hass, msg["entity_id"])
     if data is None:
-        connection.send_error(msg["id"], "not_found", "Keine eigene SmartLists-Liste.")
+        connection.send_error(msg["id"], "not_found", error("not_own_list"))
         return
     if lists.own_role(hass, msg["entity_id"], connection.user) != "owner":
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Nur der Besitzer kann Freigaben ändern.")
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, error("owner_only_share"))
         return
     if msg["user_id"] == data.get("owner"):
-        connection.send_error(msg["id"], "invalid", "Der Besitzer hat schon alle Rechte.")
+        connection.send_error(msg["id"], "invalid", error("owner_has_all"))
         return
     if await hass.auth.async_get_user(msg["user_id"]) is None:
-        connection.send_error(msg["id"], "invalid", "Unbekannter Benutzer.")
+        connection.send_error(msg["id"], "invalid", error("user_unknown"))
         return
     shares = dict(data.get("shares") or {})
     if msg["role"] is None:
@@ -88,7 +89,7 @@ async def ws_share(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         shares[msg["user_id"]] = msg["role"]
     if (csub := _combined_subentry(hass, msg["entity_id"])) is not None:
         if not data.get("owner"):
-            connection.send_error(msg["id"], "invalid", "Erst einen Besitzer festlegen.")
+            connection.send_error(msg["id"], "invalid", error("owner_first"))
             return
         from .combined_group import async_update
 
@@ -112,15 +113,15 @@ async def ws_set_owner(hass: HomeAssistant, connection: websocket_api.ActiveConn
     Kombinierte Listen: owner = null → wieder für alle sichtbar und bearbeitbar."""
     entity, data = _own_list(hass, msg["entity_id"])
     if data is None:
-        connection.send_error(msg["id"], "not_found", "Keine eigene oder kombinierte SmartLists-Liste.")
+        connection.send_error(msg["id"], "not_found", error("not_own_or_combined"))
         return
     user = connection.user
     if not user.is_admin and data.get("owner") != user.id:
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Nur Admins und der Besitzer können das ändern.")
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, error("admin_or_owner"))
         return
     owner = msg["owner"] or None
     if owner and await hass.auth.async_get_user(owner) is None:
-        connection.send_error(msg["id"], "invalid", "Unbekannter Benutzer.")
+        connection.send_error(msg["id"], "invalid", error("user_unknown"))
         return
     shares = {u: r for u, r in (data.get("shares") or {}).items() if u != owner}
     if (csub := _combined_subentry(hass, msg["entity_id"])) is not None:
@@ -132,13 +133,13 @@ async def ws_set_owner(hass: HomeAssistant, connection: websocket_api.ActiveConn
         async_update(hass, csub, data=new)
     elif getattr(entity, "grouped", False):
         if not owner:
-            connection.send_error(msg["id"], "invalid", "Eigene Listen brauchen einen Besitzer.")
+            connection.send_error(msg["id"], "invalid", error("owner_required"))
             return
         from .own_groups import async_update_list
 
         await async_update_list(hass, entity.list_id, owner=owner)
     else:
-        connection.send_error(msg["id"], "invalid", "Bitte die Integration einmal neu laden.")
+        connection.send_error(msg["id"], "invalid", error("reload_integration"))
         return
     connection.send_result(msg["id"], {"owner": owner})
 
@@ -155,11 +156,11 @@ async def ws_set_labels(hass: HomeAssistant, connection: websocket_api.ActiveCon
 
     sub = _combined_subentry(hass, msg["entity_id"])
     if sub is None:
-        connection.send_error(msg["id"], "not_found", "Keine kombinierte SmartLists-Liste.")
+        connection.send_error(msg["id"], "not_found", error("not_combined"))
         return
     user = connection.user
     if not user.is_admin and sub.data.get("owner") != user.id:
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Nur Admins und der Besitzer können das ändern.")
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, error("admin_or_owner"))
         return
     sources = [s for s in dict.fromkeys(msg["sources"]) if s in (sub.data.get(CONF_SOURCES) or [])]
     colors = {s: c.lower() for s, c in msg["colors"].items() if c and s in (sub.data.get(CONF_SOURCES) or [])}
@@ -174,10 +175,10 @@ async def ws_set_labels(hass: HomeAssistant, connection: websocket_api.ActiveCon
 def ws_delete_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     entity, data = _own_list(hass, msg["entity_id"])
     if data is None:
-        connection.send_error(msg["id"], "not_found", "Keine eigene SmartLists-Liste.")
+        connection.send_error(msg["id"], "not_found", error("not_own_list"))
         return
     if lists.own_role(hass, msg["entity_id"], connection.user) != "owner":
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Nur der Besitzer kann die Liste löschen.")
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, error("owner_only_delete"))
         return
     if (csub := _combined_subentry(hass, msg["entity_id"])) is not None:
         from .combined_group import async_remove

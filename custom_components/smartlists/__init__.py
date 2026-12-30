@@ -21,7 +21,7 @@ from homeassistant.components import frontend, panel_custom
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.const import Platform
+from homeassistant.const import EVENT_CORE_CONFIG_UPDATE, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.start import async_at_started
@@ -41,6 +41,7 @@ from .notify import async_get_notifier
 from .itemlog import async_get_itemlog
 from . import repairs
 from .learning import async_get_learning
+from .texts import section, set_default
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS: list[Platform] = [Platform.TODO, Platform.SENSOR, Platform.CALENDAR, Platform.BUTTON]
@@ -54,6 +55,13 @@ PANEL_URL_PATH = DOMAIN
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Einmal pro HA-Start: Gedächtnis laden, WebSocket-Befehle und Karte bereitstellen."""
+    set_default(hass.config.language)
+
+    @callback
+    def _language_changed(_event) -> None:
+        set_default(hass.config.language)
+
+    hass.bus.async_listen(EVENT_CORE_CONFIG_UPDATE, _language_changed)
     await _async_move_files(hass)  # vor allem anderen: die Dateien liegen ab 4.0.0-beta.12 unter .storage/smartlists/
     await async_get_packs(hass)
     await async_get_learning(hass)
@@ -79,7 +87,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from . import list_ids
 
     list_ids.async_setup(hass)
-    async_at_started(hass, lambda _hass: list_ids.async_bind_all(hass))
+    async_at_started(hass, list_ids.async_bind_all)  # keine lambda: ohne @callback liefe sie in einem anderen Thread
     (await async_get_notifier(hass)).start()
     (await async_get_itemlog(hass)).start()
     websocket.async_register(hass)
@@ -175,14 +183,10 @@ async def _async_move_files(hass: HomeAssistant) -> None:
         from . import problems
 
         problems.report(hass, "SL-STORE-01", "; ".join(report["failed"]))
-        german = str(hass.config.language).startswith("de")
         from homeassistant.components import persistent_notification
 
         persistent_notification.async_create(
-            hass, ("Einige Dateien ließen sich nicht nach `.storage/smartlists/` umziehen und liegen weiter am alten Ort. "
-                   "Die betroffenen Daten fehlen bis dahin in SmartLists:\n\n- " if german else
-                   "Some files could not be moved to `.storage/smartlists/` and are still in the old place. "
-                   "Until then that data is missing in SmartLists:\n\n- ") + "\n- ".join(report["failed"]),
+            hass, section("messages", hass.config.language)["files_not_moved"] + "\n\n- " + "\n- ".join(report["failed"]),
             title="SmartLists (SL-STORE-01)", notification_id="smartlists_move_failed")
 
 

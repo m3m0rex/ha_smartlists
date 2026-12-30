@@ -21,6 +21,7 @@ from homeassistant.helpers.storage import Store
 
 from . import storage
 from .const import DOMAIN
+from .texts import error, message
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -94,9 +95,9 @@ class AppBackups:
     def save(self, device_id: str, profile_name: str, data: str, user_id: str, user_name: str) -> dict[str, Any]:
         device_id = device_id.strip()[:64]
         if not device_id:
-            raise ValueError("device_id fehlt")
+            raise ValueError(error("device_id_missing"))
         if len(data.encode()) > MAX_BYTES:
-            raise ValueError("Backup ist größer als 5 MB")
+            raise ValueError(error("backup_too_big"))
         before = self.backups.get(device_id)
         mine = [k for k, b in self.backups.items() if (b.get("user_id") or "") == user_id and k != device_id]
         if len(mine) >= MAX_PER_USER:
@@ -111,7 +112,7 @@ class AppBackups:
             encrypted = False
         self.backups[device_id] = {
             "encrypted": encrypted,
-            "profile_name": profile_name.strip()[:60] or "Gerät",
+            "profile_name": profile_name.strip()[:60] or message("device"),
             "data": data,
             "updated_at": int(time.time() * 1000),
             "user_id": user_id,

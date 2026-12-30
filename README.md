@@ -35,13 +35,15 @@ dashboards, with voice assistants, in automations and in the app SmartLists Go.
 </tr>
 </table>
 
+🌍 **Help translate:** every language is one file – no programming needed. See [Translations](src/lang/README.md).
+
 ## Highlights
 
 | | |
 |---|---|
 | 🧺 **Combine lists** | Anna's and Max's lists become one list "Weekly shop"; checking off acts on the original list. |
 | ⌨️ **One input field** | Quantity, unit, price, store, person and tag are recognised while typing – by default `@store`, `*person`, `#tag`; the characters can be changed or switched off (naming convention). Suggestions and "bought often" per list. |
-| 🗂️ **Categories** | Sorted like in the store – keyword packs in 6 languages, remembered corrections, aisle order per store; can be switched off per list. |
+| 🗂️ **Categories** | Sorted like in the store – keyword packs in 7 languages, remembered corrections, aisle order per store; can be switched off per list. |
 | 🛒 **Shopping mode** | Large rows (optional), tap the whole row to check off with a 3-second undo, store bar, store picked by zone. |
 | 🔗 **Share** | With people in Home Assistant ("Who may do what?") or via **link / QR code** – optional password, notes on/off, optionally under an address of your own (reverse proxy, Cloudflared add-on) so your HA address stays private. |
 | 📲 **As an app** | Save the sidebar page as an icon on the phone's home screen – opens a list straight in shopping mode. |
@@ -331,7 +333,7 @@ custom_components/smartlists/
   repairs.py         hints and fixes under Settings → Repairs
   websocket.py       commands for card and app (see docs/app-api.md)
   www/smartlists-card.js   Lovelace card and sidebar page
-  strings.json, translations/   texts (de, en, fr, es, it, pl)
+  texts/, translations/, strings.json   texts, generated from src/lang/<language>.json
   packs/                        built-in keyword packs (one JSON per language)
 blueprints/automation/smartlists/   ready-made automations
 tests/                          tests (pytest, no HA needed)

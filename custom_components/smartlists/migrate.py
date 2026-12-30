@@ -21,6 +21,7 @@ from homeassistant.helpers.storage import Store
 from . import lists
 from . import storage
 from .const import DOMAIN, STORAGE_VERSION
+from .texts import error
 
 OLD_ACTIONS = ("keep",)
 MAX_ITEMS = 2000
@@ -118,16 +119,16 @@ async def async_migrate(hass: HomeAssistant, owner: str, sources: list[str], mod
     """Liefert {"lists": [{"name", "subentry_id", "items"}], "old": {entity_id: "kept"}}. Alte Listen werden nie verändert."""
     entries = hass.config_entries.async_entries(DOMAIN)
     if not entries:
-        raise ValueError("SmartLists ist nicht eingerichtet.")
+        raise ValueError(error("not_setup"))
     entry = entries[0]
     if old not in OLD_ACTIONS:
-        raise ValueError("Unbekannte Aktion für die alte Liste")
+        raise ValueError(error("migrate_old"))
     if target not in ("list", "notes"):
-        raise ValueError("Unbekanntes Ziel")
+        raise ValueError(error("migrate_target"))
     allowed = {c["entity_id"]: c for c in candidates(hass, user)}
     sources = [s for s in dict.fromkeys(sources) if s in allowed]
     if not sources:
-        raise ValueError("Keine passende Liste ausgewählt.")
+        raise ValueError(error("migrate_none"))
     # Herkunft beim Zusammenlegen als Badge: "*Anna" (Person) bzw. "#Anna" (Schlagwort) – Zeichen aus der Namenskonvention
     prefix = None
     if mode == "one" and tag_kind in ("person", "tag"):
@@ -185,7 +186,7 @@ async def _as_notes(hass: HomeAssistant, user: Any, groups: list[tuple[str, list
     from .notes import async_create_notes_list
 
     if user is None:
-        raise ValueError("Notizen brauchen einen Benutzer als Besitzer.")
+        raise ValueError(error("notes_need_owner"))
     created = []
     for title, items, _src in groups:
         # „Notes Julia“ → „Julia“ (der Vorsatz kommt beim Anlegen wieder dazu); gibt es den Namen schon → „… 2“
@@ -202,7 +203,7 @@ async def _as_notes(hass: HomeAssistant, user: Any, groups: list[tuple[str, list
             except ValueError as e:
                 err = e
         if entity_id is None:
-            raise err or ValueError("Notizliste konnte nicht angelegt werden.")
+            raise err or ValueError(error("notes_failed"))
         for i in items:
             await lists.add_item(hass, entity_id, i["summary"], i.get("description") or "", i["status"] == "completed")
         created.append({"name": title, "entity_id": entity_id, "items": len(items)})

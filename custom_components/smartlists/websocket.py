@@ -8,9 +8,14 @@ Die Befehle selbst stehen nach Bereich getrennt in ws_*.py; hier werden sie nur 
 
 from __future__ import annotations
 
+from functools import wraps
+from typing import Any
+
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
+from .const import DOMAIN
+from .texts import LANGUAGES, USER_LANGUAGE
 from .ws_common import API_VERSION, async_reset  # noqa: F401 – von außen verwendet (config_flow, App)
 from .ws_core import (
     ws_config,
@@ -138,6 +143,22 @@ from .ws_more import (
 )
 
 
+def _in_user_language(handler: Any) -> Any:
+    """Meldungen in der Sprache, die der Benutzer in SmartLists gewählt hat (sonst der von Home Assistant)."""
+
+    @wraps(handler)
+    def run(hass: HomeAssistant, connection: Any, msg: dict[str, Any]) -> None:
+        learning = hass.data.get(DOMAIN, {}).get("learning")
+        chosen = (learning.users.get(getattr(connection.user, "id", None)) or {}).get("ui_language") if learning is not None else None
+        token = USER_LANGUAGE.set(chosen if chosen in LANGUAGES else None)
+        try:
+            handler(hass, connection, msg)
+        finally:
+            USER_LANGUAGE.reset(token)
+
+    return run
+
+
 @callback
 def async_register(hass: HomeAssistant) -> None:
     for handler in (
@@ -250,4 +271,4 @@ def async_register(hass: HomeAssistant) -> None:
         ws_offers,
         ws_move_item,
     ):
-        websocket_api.async_register_command(hass, handler)
+        websocket_api.async_register_command(hass, _in_user_language(handler))

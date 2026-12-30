@@ -32,6 +32,7 @@ from homeassistant.util import dt as dt_util, slugify
 from .categories import CategoryIndex
 from .itemtext import join_offer, offer_summary, person_from_list_name, split_offer
 from .learning import Learning
+from .texts import section
 from .widget import build_widget
 from .own import async_user_info, permissions_for, role_for
 from . import storage
@@ -109,27 +110,9 @@ def list_key(subentry: ConfigSubentry) -> str:
     return str(subentry.data.get(LEGACY_UNIQUE_ID) or subentry.subentry_id)
 
 
-_MODEL = {
-    "de": ("Eigene Liste", "Kombiniert aus"), "en": ("Own list", "Combined from"), "fr": ("Liste propre", "Combinée de"),
-    "es": ("Lista propia", "Combinada de"), "it": ("Lista propria", "Combinata da"), "pl": ("Własna lista", "Połączona z"),
-    "nl": ("Eigen lijst", "Gecombineerd uit"),
-}
-
-
-# Rechte in der Zeile einer eigenen Liste: (bearbeiten, abhaken, sehen, „Nur Besitzer“, „kein Besitzer“, „Besitzer“)
-_RIGHTS = {
-    "de": ("bearbeiten", "abhaken", "sehen", "Nur Besitzer", "kein Besitzer", "Besitzer"), "en": ("edit", "tick", "view", "Owner only", "no owner", "Owner"),
-    "fr": ("modifier", "cocher", "voir", "Propriétaire seulement", "sans propriétaire", "Propriétaire"),
-    "es": ("editar", "marcar", "ver", "Solo el propietario", "sin propietario", "Propietario"),
-    "it": ("modificare", "spuntare", "vedere", "Solo il proprietario", "senza proprietario", "Proprietario"),
-    "pl": ("edycja", "odhaczanie", "podgląd", "Tylko właściciel", "bez właściciela", "Właściciel"),
-    "nl": ("bewerken", "afvinken", "bekijken", "Alleen de eigenaar", "geen eigenaar", "Eigenaar"),
-}
-
-
 def owner_label(hass: HomeAssistant, owner_name: str) -> str:
     """„Besitzer: Anna“ für die zweite Zeile eines Geräts."""
-    return f"{_RIGHTS.get((hass.config.language or 'en').split('-')[0], _RIGHTS['en'])[5]}: {owner_name}"
+    return f"{section('list', hass.config.language)['owner']}: {owner_name}"
 
 
 def own_device_line(hass: HomeAssistant, title: str, owner_name: str, share_names: dict[str, str]) -> tuple[str, str]:
@@ -137,23 +120,22 @@ def own_device_line(hass: HomeAssistant, title: str, owner_name: str, share_name
     Max: sehen“), ohne Freigaben „Nur Besitzer: Anna“. Mehr als drei Freigaben werden gekürzt („… · +2“).
     Der Besitzer steht in der zweiten Zeile und nicht im Namen: Home Assistant setzt den Gerätenamen vor den Namen
     der Liste, sobald sich beide unterscheiden („Wocheneinkauf (Anna) Wocheneinkauf“)."""
-    edit, tick, view, only, nobody, owner = _RIGHTS.get((hass.config.language or "en").split("-")[0], _RIGHTS["en"])
-    label = {"editor": edit, "checker": tick, "viewer": view}
+    t = section("list", hass.config.language)
+    label = {"editor": t["edit"], "checker": t["tick"], "viewer": t["view"]}
     parts = [f"{name}: {label.get(role, role)}" for name, role in share_names.items()]
     if not owner_name:
-        line = " · ".join([nobody, *parts[:3]])
+        line = " · ".join([t["no_owner"], *parts[:3]])
     elif parts:
-        line = " · ".join([f"{owner}: {owner_name}", *parts[:3]])
+        line = " · ".join([f"{t['owner']}: {owner_name}", *parts[:3]])
     else:
-        line = f"{only}: {owner_name}"
+        line = f"{t['owner_only']}: {owner_name}"
     return title, (line + (f" · +{len(parts) - 3}" if len(parts) > 3 else ""))[:250]
 
 
-def list_device(hass: HomeAssistant, key: str, title: str, entity_id: str, sources: list[str] | None = None,
-                via: tuple[str, str] | None = None) -> DeviceInfo:
-    """Ein Gerät je SmartLists-Liste. So erscheint unter jedem Unter-Eintrag der Integration ein anklickbarer
-    Eintrag: bei kombinierten Listen mit den Quell-Listen als Modell, „Besuchen“ öffnet die Liste auf /smartlists."""
-    own_label, combined_label = _MODEL.get((hass.config.language or "en").split("-")[0], _MODEL["en"])
+def list_model(hass: HomeAssistant, sources: list[str] | None = None) -> str:
+    """Zweite Zeile des Geräts: „Eigene Liste“ oder „Kombiniert aus: …“."""
+    t = section("list", hass.config.language)
+    own_label, combined_label = t["own_list"], t["combined_from"]
     if sources is None:
         model = own_label
     else:
@@ -162,16 +144,25 @@ def list_device(hass: HomeAssistant, key: str, title: str, entity_id: str, sourc
             st = hass.states.get(s)
             names.append(str(st.attributes.get(ATTR_FRIENDLY_NAME)) if st and st.attributes.get(ATTR_FRIENDLY_NAME) else s.split(".", 1)[-1])
         model = f"{combined_label}: {', '.join(names)}" if names else combined_label
-    info = DeviceInfo(
+    return model[:250]
+
+
+def list_device(hass: HomeAssistant, key: str, title: str, entity_id: str, sources: list[str] | None = None,
+                via: tuple[str, str] | None = None) -> DeviceInfo:
+    """Ein Gerät je SmartLists-Liste. So erscheint unter jedem Unter-Eintrag der Integration ein anklickbarer
+    Eintrag: bei kombinierten Listen mit den Quell-Listen als Modell, „Besuchen“ öffnet die Liste auf /smartlists."""
+    from homeassistant.helpers import device_registry as dr
+
+    from .const import via_device
+
+    return DeviceInfo(
         identifiers={(DOMAIN, f"list_{key}")},
         name=title,
         manufacturer="SmartLists",
-        model=model[:250],
+        model=list_model(hass, sources),
         configuration_url=f"homeassistant://smartlists?list={entity_id}",
+        **(via_device(dr.async_get(hass), via) if via else {}),
     )
-    if via:
-        info["via_device"] = via
-    return info
 
 
 async def async_setup_entry(
@@ -611,7 +602,7 @@ class CombinedTodoListEntity(_AccessMixin, TodoListEntity):
         info = self._attr_device_info
         if entry is None or not info:
             return
-        model = list_device(self.hass, self._attr_unique_id, self._attr_name or "", self.entity_id, self._sources)["model"]
+        model = list_model(self.hass, self._sources)
         # wie bei eigenen Listen: der Besitzer steht in der zweiten Zeile (ohne Besitzer gilt die Liste für alle) –
         # im Namen würde Home Assistant ihn vor den Namen der Liste setzen („Einkauf (Anna) Einkauf“)
         owner = getattr(self, "_owner_name", "") if self.data.get("owner") else ""

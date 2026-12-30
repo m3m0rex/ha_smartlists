@@ -30,6 +30,7 @@ from .const import (
     SORT_CATEGORY,
     SUBENTRY_COMBINED,
 )
+from .texts import error
 
 
 def _entry(hass: HomeAssistant) -> ConfigEntry | None:
@@ -71,17 +72,17 @@ def connect(hass: HomeAssistant, device_id: str, list_id: str) -> str:
     """Kombinierte Liste aus der App-Liste anlegen; liefert die subentry_id (bestehende bei Doppelklick)."""
     entry = _entry(hass)
     if entry is None:
-        raise ValueError("SmartLists ist nicht eingerichtet.")
+        raise ValueError(error("not_setup"))
     key = f"{device_id}/{list_id}"
     if key in (links := connected(hass)):
         return links[key]
     device = hass.data[DOMAIN]["devices"].devices.get(device_id)
     lst = next((x for x in (device or {}).get("app_lists") or [] if x["id"] == list_id), None)
     if lst is None:
-        raise ValueError("Liste nicht gefunden – in der App einmal „Abgleichen“ tippen.")
+        raise ValueError(error("app_list_not_found"))
     sources = [s for s in lst["sources"] if hass.states.get(s) is not None]
     if not sources:
-        raise ValueError("Keine der Quell-Listen gibt es in Home Assistant.")
+        raise ValueError(error("sources_missing"))
     # Kombinierte Listen dürfen nicht verschachtelt sein
     combined = set(hass.data.get(DOMAIN, {}).get("entities", {}))
     sources = [s for s in sources if s not in combined]

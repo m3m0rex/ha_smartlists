@@ -17,6 +17,7 @@ from .ws_common import (
     _learning,
     _list_command,
 )
+from .texts import error, section
 
 
 @websocket_api.require_admin
@@ -44,7 +45,7 @@ def ws_set_price(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         return
     price = msg.get("price")
     if price is not None and not 0 <= price < 100000:
-        connection.send_error(msg["id"], "invalid", "Preis ungültig")
+        connection.send_error(msg["id"], "invalid", error("price_invalid"))
         return
     _extras(hass).set_price(msg["name"], price, msg.get("store"))
     if msg.get("entity_id") and msg.get("uid"):
@@ -114,7 +115,7 @@ def ws_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
 
 
 def _first_watch_name(hass: HomeAssistant) -> str:
-    return "Merkliste" if str(hass.config.language).startswith("de") else "Watch list"
+    return section("messages", hass.config.language)["watch_list"]
 
 
 def _is_admin(hass: HomeAssistant, connection: Any) -> bool:
@@ -259,7 +260,7 @@ def ws_offer_prices(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     davor. `local`: das frühere Preis-Gedächtnis dieses Browsers – wird einmal übernommen, soweit es hier fehlt."""
     history = hass.data.get(DOMAIN, {}).get("offer_history")
     if history is None:
-        connection.send_error(msg["id"], "not_ready", "SmartLists ist noch nicht bereit.")
+        connection.send_error(msg["id"], "not_ready", error("not_ready"))
         return
     adopted = history.adopt(msg["local"]) if msg.get("local") else 0
     from .offer_history import KEEP_DAYS

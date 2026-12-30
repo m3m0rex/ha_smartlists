@@ -94,15 +94,51 @@ const { serve } = require("./serve");
       if (c._listEl.querySelector(".row")) try {
         const box = () => c._listEl.querySelector(".tripbox"); const sent = []; const call = c._call.bind(c); const items = c._data.items;
         c._call = (type, data, ...rest) => { if (type === "finish_shopping") { sent.push(data); return Promise.resolve({}); } return type === "get_list" ? Promise.resolve(JSON.parse(JSON.stringify(c._data))) : call(type, data, ...rest); };
-        const set = (open) => { c._data = { ...c._data, trip_start: null, items: items.slice(0, 3).map((i, n) => ({ ...i, checked: !(open && n === 0), checked_at: 1, offer: null, price: { total: 2, unit_price: 2 } })) }; c._renderList(); };
+        const set = (open) => { c._data = { ...c._data, trip_start: null, items: items.slice(0, 3).map((i, n) => ({ ...i, checked: !(open && n === 0), checked_at: Math.floor(Date.now() / 1000), offer: null, price: { total: 2, unit_price: 2 } })) }; c._renderList(); };
         set(true); if (box()) bad.push("Rückfrage erscheint, obwohl noch etwas offen ist");
         set(false); if (!box() || !text(box()).includes("6,00")) bad.push("Rückfrage fehlt: " + text(box()));
         box().querySelector(".btn2").click(); if (box()) bad.push("„Später“ blendet die Rückfrage nicht aus");
         set(true); set(false); if (!box()) bad.push("Rückfrage kommt beim nächsten Einkauf nicht wieder");
         box().querySelector(".primary").click(); await wait(80);
         if (sent.length !== 1 || sent[0].reopen !== false || c.shadowRoot.querySelector(".dlg-back")) bad.push("„Beenden“ beendet nicht direkt: " + JSON.stringify(sent));
+        // alter Einkauf (gestern), inzwischen steht Neues auf der Liste: nachfragen – bei einem von heute nicht
+        try { localStorage.removeItem(`smartlists-triplater:${c._config.entity}`); } catch (e) { /* */ }
+        const mixed = (at, done) => { c._data = { ...c._data, trip_start: 5, items: items.slice(0, 3).map((i, n) => ({ ...i, checked: n > 0, checked_at: at, trip_done: done, offer: null, price: { total: 2, unit_price: 2 } })) }; c._renderList(); };
+        const now = Math.floor(Date.now() / 1000);
+        mixed(now, false); if (box()) bad.push("Rückfrage erscheint mitten im heutigen Einkauf");
+        mixed(now - 2 * 86400, true); if (box()) bad.push("Rückfrage, obwohl der Einkauf in der Quell-Liste beendet ist");
+        mixed(now - 2 * 86400, false); if (!text(box()).includes(c._t.trip_ask_old) || !text(box()).includes("4,00")) bad.push("Rückfrage zum alten Einkauf fehlt: " + text(box()));
+        box().querySelector(".btn2").click(); if (box()) bad.push("„Später“ gilt beim alten Einkauf nicht");
         c._call = call; c._data = { ...c._data, items }; c._render();
       } catch (e) { bad.push("Rückfrage Einkauf: " + e.stack); }
+      // 6. Angebote beim Eintippen (4.5): nie automatisch, nur durch Antippen
+      if (!c._listEl.querySelector(".notecard")) try {
+        const offers = [["Markt A", "Buttertoast", 0.89, 1.78], ["Markt B", "Sandwichtoast", 1.49, 1.99], ["Markt C", "Vollkorntoast", 1.19, 2.38], ["Markt D", "Toast", 1.99, 3.98]]
+          .map(([store, name, price, v]) => ({ store, name, price, unit: { value: v, unit: "kg" }, until: "2099-01-02", color: "#1565c0" }));
+        window.SmartDiscounts = { offers: () => offers, dealsFor: (list, name) => (name === "Toast" ? list : []) };
+        const added = []; const call = c._call.bind(c);
+        c._call = (type, data, ...rest) => { if (type === "add_item") added.push(data); return call(type, data, ...rest); };
+        c._render();
+        const type = async (v) => { c._focused = true; c._input.value = v; c._onInput(); await wait(300); };
+        const key = (k) => c._input.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+        await type("Toast");
+        const rows = c._suggEl.querySelectorAll("li.ddeal");
+        if (rows.length !== 3 || !text(rows[0]).includes("Markt A")) bad.push("Angebote: drei günstigste erwartet, gezeigt " + rows.length);
+        key("Enter"); await wait(60);
+        if (added.length !== 1 || added[0].note || added[0].text !== "Toast") bad.push("Enter muss ohne Angebot hinzufügen: " + JSON.stringify(added));
+        await type("Toast"); key("Tab"); await wait(60);
+        if (added.length !== 1) bad.push("Tab darf kein Angebot nehmen");
+        await type("Toast"); c._goBtn.click(); await wait(60);
+        if (added.length !== 2 || added[1].note) bad.push("＋ muss ohne Angebot hinzufügen");
+        await type("2 Toast"); c._suggEl.querySelectorAll("li.ddeal")[1].dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })); await wait(60);
+        const o = added[2] && JSON.parse(String(added[2].note).replace("⚙OFFER:", ""));
+        if (!o || o.s !== "Markt B" || o.p !== 1.49 || o.e !== "2099-01-02" || !added[2].text.includes("Toast")) bad.push("Angetipptes Angebot fehlt: " + JSON.stringify(added[2]));
+        // Hinweis am Artikel: nur die Anzahl, kein Markt, kein Preis; der Standard-Markt schränkt nicht ein
+        const tags = [{ kind: "store", value: "Markt C", label: "Markt C", derived: "default" }];
+        const line = text(c._row({ ...c._data.items[0], uid: "x", name: "Toast", offer: null, price: null, checked: false, tags }, c._data, false).querySelector(".dealhint"));
+        if (!line.includes("4") || line.includes("Markt") || line.includes("€")) bad.push("Hinweis am Artikel: " + line);
+        c._call = call;
+      } catch (e) { bad.push("Angebote beim Eintippen: " + e.stack); }
       return { bereiche: areas.length, fehler: bad };
     });
     const all = [...r.fehler, ...errors.map((e) => "Seitenfehler: " + e)];

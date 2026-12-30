@@ -76,11 +76,27 @@
     try {
       const r = await this._call("suggest", { query: text, limit: 8 });
       if (this._draft.text !== text) return;
-      this._draft.sugg = r.suggestions || [];
+      this._draft.sugg = [...(r.mode === "tag" ? [] : this._dealChoices()), ...(r.suggestions || [])];
       this._draft.suggMode = r.mode;
       this._draft.active = -1;
       this._renderSugg();
     } catch (e) { this._closeSugg(); }
+  }
+
+  // Auswahl unter dem Eingabefeld: oben der Artikel ohne Angebot, darunter die drei günstigsten Angebote. Ein Angebot
+  // kommt nur auf die Liste, wenn es angetippt (oder mit den Pfeiltasten gewählt) wird – Enter und ＋ nehmen nie eins.
+  _dealChoices() {
+    const p = this._draft.parsed;
+    if (!p || !p.name || this._data.permissions.note === false) return [];
+    // Karte mit festem Markt-Filter: der neue Artikel bekommt diesen Markt, also zählen nur dessen Angebote
+    const fixed = this._config.filter_tags_new_items !== false ? this._fixedFilters().store : [];
+    const tags = fixed.length === 1 && !p.tags.some((x) => x.kind === "store") ? [{ kind: "store", value: fixed[0] }] : p.tags;
+    const deals = this._dealsFor({ name: p.name, tags });
+    if (!deals.length) return [];
+    // „Am günstigsten“ nur, wenn sich die Grundpreise vergleichen lassen
+    const unit = deals[0].unit && deals[0].unit.unit;
+    const best = deals.length > 1 && !!unit && deals.every((o) => o.unit && o.unit.unit === unit);
+    return [{ plain: true, name: p.name }, ...deals.slice(0, 3).map((o, i) => ({ deal: o, best: best && i === 0 }))];
   }
 
   _renderPreview() {
@@ -139,8 +155,22 @@
       const i = name.toLowerCase().indexOf(q);
       return i < 0 || !q ? name : [name.slice(0, i), h("b", {}, name.slice(i, i + q.length)), name.slice(i + q.length)];
     };
-    fill(el, ...list.map((s, i) => {
+    const lang = this._hass.language;
+    fill(el, ...list.flatMap((s, i) => {
       const isTag = this._draft.suggMode === "tag";
+      const choice = { role: "option", "aria-selected": String(i === this._draft.active),
+        onmousedown: (e) => { e.preventDefault(); this._applySugg(i); } };
+      const active = i === this._draft.active ? " active" : "";
+      if (s.plain) return [h("li", { ...choice, class: "dplain" + active }, h("span", { class: "n" }, h("b", {}, s.name), h("small", {}, t.deal_plain)), svg(ICON.plus, 18)),
+        h("li", { class: "dhead", role: "presentation", onmousedown: (e) => e.preventDefault() }, t.deal_or)];
+      if (s.deal) {
+        const o = s.deal;
+        return h("li", { ...choice, class: "ddeal" + active },
+          h("span", { class: "n" }, badge({ kind: "store", value: o.store, label: o.store, color: o.color }), h("small", {}, o.name),
+            this._dealDate(o) ? h("small", { class: "dsub" }, this._dealDate(o)) : null),
+          h("span", { class: "dprice" }, h("b", {}, fmtMoney(o.price, lang)), o.unit ? h("small", {}, `${fmtMoney(o.unit.value, lang)}/${o.unit.unit}`) : null,
+            s.best ? h("span", { class: "dbest" }, t.deal_best) : null));
+      }
       return h("li", { role: "option", class: i === this._draft.active ? "active" : "",
         onmousedown: (e) => { e.preventDefault(); this._applySugg(i); } },
         isTag ? badge(s) : h("span", { class: "e" }, this._noCats ? "" : emojiOf(s.category_label)),
@@ -216,6 +246,7 @@
   _applySugg(i) {
     const s = this._draft.sugg[i];
     if (!s) return;
+    if (s.plain || s.deal) { this._submit(null, s.deal); return; }
     const rules = this._cfg.tag_rules;
     if (this._draft.suggMode === "tag") {
       const prefix = rules.find((r) => r.kind === s.kind).prefix;
@@ -237,7 +268,7 @@
     if (e.key === "ArrowDown" && !open && this._draft.sugg && this._draft.sugg.length && this._draft.text.trim()) { e.preventDefault(); this._draft.active = 0; this._renderSugg(); return; }
     if (e.key === "ArrowDown" && open) { e.preventDefault(); this._draft.active = (this._draft.active + 1) % this._draft.sugg.length; this._renderSugg(); }
     else if (e.key === "ArrowUp" && open) { e.preventDefault(); this._draft.active = (this._draft.active - 1 + this._draft.sugg.length) % this._draft.sugg.length; this._renderSugg(); }
-    else if (e.key === "Tab" && open && !e.shiftKey) { e.preventDefault(); this._applySugg(Math.max(0, this._draft.active)); }
+    else if (e.key === "Tab" && open && !e.shiftKey) { e.preventDefault(); this._applySugg(this._draft.active >= 0 ? this._draft.active : this._draft.sugg.findIndex((s) => !s.plain && !s.deal)); }
     else if (e.key === "Escape") { this._closeSugg(); if (this._pickEl) this._pickEl.hidden = true; }
     else if (e.key === "Enter") {
       e.preventDefault();
@@ -246,7 +277,7 @@
     }
   }
 
-  async _submit(textOverride) {
+  async _submit(textOverride, deal) {
     const cfg = this._cfg;
     const p = textOverride ? parseText(textOverride, cfg.tag_rules, cfg.known_stores, true) : this._draft.parsed;
     if (!p || !p.name) return;
@@ -272,7 +303,7 @@
     if (picked) {
       try { await this._call("set_category", { name: p.name, category: picked }, false); } catch (e) { /* weiter hinzufügen */ }
     }
-    await this._change(`${p.name} ${this._t.added}`, "add_item", { text },
+    await this._change(`${p.name} ${this._t.added}`, "add_item", { text, ...(deal ? { note: this._offerNote(deal) } : {}) },
       (res) => () => this._call("remove_items", { uids: [res.uid] }), { snack: false });
   }
 
@@ -295,23 +326,31 @@
   _dealsFor(it) {
     if (!this._deals || !this._deals.length || it.offer || it.checked || !it.name) return [];
     const deals = window.SmartDiscounts.dealsFor(this._deals, it.name, "word");
-    // Steht am Artikel schon ein @Markt, zählen nur dessen Angebote
-    const stores = (it.tags || []).filter((x) => x.kind === "store").map((x) => searchKey(x.label || x.value));
+    // Steht am Artikel schon ein @Markt, zählen nur dessen Angebote (der Standard-Markt der Liste schränkt nicht ein)
+    const stores = (it.tags || []).filter((x) => x.kind === "store" && x.derived !== "default").map((x) => searchKey(x.label || x.value));
     return stores.length ? deals.filter((o) => stores.some((s) => searchKey(o.store).startsWith(s) || s.startsWith(searchKey(o.store)))) : deals;
+  }
+  // Gültigkeit eines Angebots: „bis 02.01.“, bei einem Prospekt der nächsten Woche „gilt erst ab 04.01.“
+  _dealDate(o) {
+    const day = (iso) => { const p = String(iso).slice(0, 10).split("-"); return p.length === 3 ? `${p[2]}.${p[1]}.` : iso; };
+    return o.from && String(o.from).slice(0, 10) > slToday() ? `${this._t.offer_from} ${day(o.from)}` : o.until ? `${this._t.offer_until} ${day(o.until)}` : "";
+  }
+  // Angebots-Zeile für die Notiz des Artikels (Gegenstück: itemtext.split_offer)
+  _offerNote(o) {
+    return `⚙OFFER:${JSON.stringify({ s: o.store, p: o.price, ...(o.old ? { o: o.old } : {}), ...(o.from ? { v: o.from } : {}), ...(o.until ? { e: o.until } : {}), a: Math.floor(Date.now() / 1000) })}`;
   }
   _dealDialog(it, deals) {
     const t = this._t, lang = this._hass.language;
-    const day = (iso) => { const p = String(iso).slice(0, 10).split("-"); return p.length === 3 ? `${p[2]}.${p[1]}.` : iso; };
     const take = async (o) => {
       dlg.remove();
-      const line = `⚙OFFER:${JSON.stringify({ s: o.store, p: o.price, ...(o.old ? { o: o.old } : {}), ...(o.until ? { e: o.until } : {}), a: Math.floor(Date.now() / 1000) })}`;
+      const line = this._offerNote(o);
       try { await this._call("update_item", { uid: it.uid, text: it.text, note: [it.note, line].filter(Boolean).join("\n") }); } catch (err) { this._toast((err && err.message) || t.error); }
       this._load();
     };
     const dlg = this._dialog(t.deal_title.replace("{name}", it.name), h("div", {}, h("p", { class: "shelp" }, t.deal_help),
       deals.map((o, i) => h("div", { class: "srow2" },
         h("div", { class: "sl" }, h("span", { class: "tag store", style: `background:${o.color};color:${textOn(o.color)}` }, o.store), " ", o.name,
-          h("small", {}, [o.unit ? `${fmtMoney(o.unit.value, lang)}/${o.unit.unit}` : "", o.until ? `${t.offer_until} ${day(o.until)}` : ""].filter(Boolean).join(" · "))),
+          h("small", {}, [o.unit ? `${fmtMoney(o.unit.value, lang)}/${o.unit.unit}` : "", this._dealDate(o)].filter(Boolean).join(" · "))),
         h("b", { style: i === 0 && deals.length > 1 ? "color:var(--success-color,#43a047)" : null }, fmtMoney(o.price, lang)),
         h("button", { class: "btn2 primary", type: "button", onclick: () => take(o) }, t.deal_take)))),
       [h("button", { type: "button", onclick: () => dlg.remove() }, t.cancel)]);
@@ -452,13 +491,14 @@
             this._load(); } }, t.offers_expired_remove))));
     }
     // alles abgehakt, aber die Summe „im Wagen“ läuft noch: Einkauf beenden? Auch außerhalb des Einkaufsmodus und
-    // so lange, bis jemand antwortet – sonst bleibt der alte Betrag stehen, wenn man es vergisst
+    // so lange, bis jemand antwortet – sonst bleibt der alte Betrag stehen, wenn man es vergisst. Ab dem nächsten Tag
+    // auch, wenn inzwischen Neues auf der Liste steht
     const cart = this._openCart(d);
     if (cart) {
       out.push(h("div", { class: "expbox tripbox", role: "status" },
-        h("div", { class: "et" }, h("b", {}, "🛒 " + t.trip_ask), h("small", {}, `${t.in_cart} ${fmtMoney(cart, this._hass.language)}`)),
+        h("div", { class: "et" }, h("b", {}, "🛒 " + (cart.old ? t.trip_ask_old : t.trip_ask)), h("small", {}, `${t.in_cart} ${fmtMoney(cart.sum, this._hass.language)}`)),
         h("div", { class: "eb" },
-          h("button", { class: "btn2", type: "button", onclick: () => { this._tripLater = true; this._renderList(); } }, t.offers_expired_later),
+          h("button", { class: "btn2", type: "button", onclick: () => this._askTripLater(cart.old) }, t.offers_expired_later),
           h("button", { class: "btn2 primary", type: "button", onclick: (e) => { e.currentTarget.disabled = true; this._endTrip(false); } }, t.trip_finish))));
     }
     // über einen Link hinzugefügt, wartet auf Freigabe: ✓ übernehmen / ✕ verwerfen
@@ -637,12 +677,9 @@
         // Quelle nur als Text, wenn sie nicht schon als Person-Badge erscheint (todo.peter → 👤 Peter)
         this._config.show_source && it.source && !tags.some((x) => x.implicit) ? h("span", { class: "chip" }, it.source) : null],
       price: [!it.offer && it.price && this._config.show_prices !== false ? this._priceLine(it) : null,
-        // Angebots-Hinweis mit allem, was man zum Entscheiden braucht: Markt, Preis, gültig bis – und wie viele es gibt
-        deals.length ? h("button", { type: "button", class: "dealhint", style: markStyle("offer"), title: `${t.deal_title.replace("{name}", it.name)} – ${deals[0].name}`, onclick: (e) => { e.stopPropagation(); this._dealDialog(it, deals); } },
-          h("span", { class: "dstore", style: `background:${deals[0].color};${/^#(f|e)[0-9a-f]{5}$/i.test(deals[0].color || "") ? "color:#1a1a1a" : ""}` }, deals[0].store),
-          `🏷️ ${(deals.length > 1 ? t.deal_from : "{price}").replace("{price}", fmtMoney(deals[0].price, this._hass.language))}`,
-          deals[0].until ? h("span", { class: "duntil" }, `${t.offer_until || "bis"} ${String(deals[0].until).slice(8, 10)}.${String(deals[0].until).slice(5, 7)}.`) : null,
-          deals.length > 1 ? h("span", { class: "dmore" }, `+${deals.length - 1}`) : null) : null],
+        // Nur ein Hinweis, dass es Angebote gibt – ohne Markt und Preis, sonst sähe es aus, als wäre schon eins gewählt
+        deals.length ? h("button", { type: "button", class: "dealhint", style: markStyle("offer"), title: t.deal_title.replace("{name}", it.name),
+          onclick: (e) => { e.stopPropagation(); this._dealDialog(it, deals); } }, `🏷️ ${t.deal_count.replace("{n}", deals.length)}`) : null],
       note: [it.due && !it.checked ? h("span", { class: `chip due ${slDueState(it.due)}`, title: slDue(it.due) }, `${it.remind ? "⏰ " : ""}${it.repeat ? "🔁 " : ""}${it.calendar ? "📅 " : ""}${slDueText(it.due, t, this._hass.language)}`) : null,
         this._config.show_note && it.note ? h("span", { class: "note" }, it.note) : null],
     };

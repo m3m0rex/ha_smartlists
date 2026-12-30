@@ -28,6 +28,7 @@ from .const import (
     SUBENTRY_OWN,
     SUBENTRY_OWN_GROUP,
 )
+from .texts import section
 
 KIND = "smartlists-removal-backup"
 PREFIX = "smartlists_backup_"
@@ -35,24 +36,6 @@ KEEP = 5  # so viele Sicherungen bleiben liegen, ältere werden aufgeräumt
 # Speicherdateien, die es einmal gibt (neben denen je Liste)
 GLOBAL_STORES = storage.GLOBAL_STORES
 NOTIFICATION_ID = "smartlists_removed"
-
-_TEXT = {
-    "de": ("SmartLists wurde entfernt",
-           "Deine Listen sind gesichert: `{path}`\n\nRichtest du SmartLists erneut ein, kannst du sie dort wiederherstellen."),
-    "en": ("SmartLists was removed",
-           "Your lists are backed up: `{path}`\n\nWhen you set up SmartLists again, you can restore them there."),
-    "fr": ("SmartLists a été supprimé",
-           "Tes listes sont sauvegardées : `{path}`\n\nSi tu configures de nouveau SmartLists, tu pourras les restaurer."),
-    "es": ("SmartLists se ha eliminado",
-           "Tus listas están guardadas: `{path}`\n\nSi vuelves a configurar SmartLists, podrás restaurarlas."),
-    "it": ("SmartLists è stato rimosso",
-           "Le tue liste sono salvate: `{path}`\n\nSe configuri di nuovo SmartLists, potrai ripristinarle."),
-    "pl": ("SmartLists zostało usunięte",
-           "Twoje listy są zapisane: `{path}`\n\nPrzy ponownej konfiguracji SmartLists można je przywrócić."),
-    "nl": ("SmartLists is verwijderd",
-           "Je lijsten zijn bewaard: `{path}`\n\nAls je SmartLists opnieuw instelt, kun je ze daar herstellen."),
-}
-
 
 def expand(subentries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Die Gruppe „Kombinierte Listen“ (ab 4.0.0-beta.17) in einzelne kombinierte Listen auflösen – so, wie sie bis
@@ -338,10 +321,10 @@ async def async_backup_on_remove(hass: Any, entry: Any) -> str | None:
     result = await async_create(hass, entry, "removed")
     if result is None:
         return None
-    title, message = _TEXT.get(str(hass.config.language)[:2], _TEXT["en"])
+    t = section("removed", hass.config.language)
     from homeassistant.components import persistent_notification
 
-    persistent_notification.async_create(hass, message.format(path=result["path"]), title=title, notification_id=NOTIFICATION_ID)
+    persistent_notification.async_create(hass, t["message"].format(path=result["path"]), title=t["title"], notification_id=NOTIFICATION_ID)
     return str(result["path"])
 
 

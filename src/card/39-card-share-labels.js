@@ -376,7 +376,7 @@
       try {
         const data = JSON.parse(await f.text());
         const r = await this._call("import", { data, replace: false }, false);
-        status.textContent = `✓ ${t.imported}: ${Object.entries(r.imported).map(([k, v]) => `${v} ${k}`).join(", ")}`;
+        status.textContent = `✓ ${t.imported}: ${Object.values(r.imported).reduce((a, n) => a + n, 0)}`;
         await this._load();
       } catch (err) { status.textContent = (err && err.message) || t.error; }
       e.target.value = "";

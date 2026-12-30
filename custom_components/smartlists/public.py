@@ -26,6 +26,7 @@ from homeassistant.helpers.storage import Store
 
 from . import storage
 from .const import DOMAIN, SIGNAL_DATA_CHANGED
+from .texts import error
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,9 +46,9 @@ def normalize_url(url: str) -> str:
         return ""
     parts = urlsplit(url)
     if parts.scheme not in ("https", "http") or not parts.hostname:
-        raise ValueError("Adresse muss mit https:// beginnen, z. B. https://liste.example.org")
+        raise ValueError(error("url_https"))
     if parts.username or parts.password or parts.query or parts.fragment:
-        raise ValueError("Adresse ohne Benutzername, Passwort, ? oder #")
+        raise ValueError(error("url_plain"))
     return url
 
 
@@ -104,7 +105,7 @@ class PublicShare:
         new_mode = mode or self.mode
         new_url = self.url if url is None else url
         if new_mode == "proxy" and not new_url:
-            raise ValueError("Für einen eigenen Proxy bitte die öffentliche Adresse eintragen.")
+            raise ValueError(error("proxy_url_missing"))
         self.mode, self.url = new_mode, new_url
         self._store.async_delay_save(self._data, 1.0)
         if self.moved_from is not None:
@@ -119,7 +120,7 @@ class PublicShare:
         if self.mode == "ha":
             return None
         if not self.url:
-            raise ValueError("Keine öffentliche Adresse eingetragen (Teilen und Rechte → Öffentliche Adresse).")
+            raise ValueError(error("public_url_missing"))
         return self.url
 
     def status(self) -> dict[str, Any]:

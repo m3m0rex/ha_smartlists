@@ -27,16 +27,13 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN, LEGACY_UNIQUE_ID, SUBENTRY_COMBINED, SUBENTRY_COMBINED_GROUP
+from .texts import error, section
 
 _LOGGER = logging.getLogger(__name__)
 
 GROUP_ID = "combined_lists"
-_LABEL = {"de": "Kombinierte Listen", "en": "Combined lists", "fr": "Listes combinées", "es": "Listas combinadas",
-          "it": "Liste combinate", "pl": "Listy połączone", "nl": "Gecombineerde lijsten"}
-
-
 def group_label(hass: HomeAssistant) -> str:
-    return _LABEL.get((hass.config.language or "en").split("-")[0], _LABEL["en"])
+    return section("list", hass.config.language)["combined_lists"]
 
 
 @dataclass
@@ -93,7 +90,7 @@ def async_add(hass: HomeAssistant, title: str, data: dict[str, Any], key: str | 
     """Kombinierte Liste in die Gruppe eintragen (die Gruppe wird bei Bedarf angelegt). Liefert den Schlüssel."""
     entry = _main(hass)
     if entry is None:
-        raise ValueError("SmartLists ist nicht eingerichtet.")
+        raise ValueError(error("not_setup"))
     key = key or uuid.uuid4().hex
     item = {**{k: v for k, v in data.items() if k not in ("title", LEGACY_UNIQUE_ID)}, "title": (title or "").strip()[:60] or "Einkauf"}
     g = the_group(entry)
@@ -149,8 +146,10 @@ def async_remove(hass: HomeAssistant, ref: Ref) -> None:
     eid = er.async_get(hass).async_get_entity_id("todo", DOMAIN, ref.key)
     if eid is not None:
         er.async_get(hass).async_remove(eid)
+    from .const import find_device
+
     devreg = dr.async_get(hass)
-    if (device := devreg.async_get_device(identifiers={(DOMAIN, f"list_{ref.key}")})) is not None:
+    if (device := find_device(devreg, (DOMAIN, f"list_{ref.key}"))) is not None:
         devreg.async_remove_device(device.id)
     rest = {k: v for k, v in (g.data.get("lists") or {}).items() if k != ref.key}
     if rest:

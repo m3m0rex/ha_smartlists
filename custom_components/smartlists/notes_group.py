@@ -19,25 +19,18 @@ from homeassistant.const import ATTR_FRIENDLY_NAME
 from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN, SUBENTRY_NOTES
+from .texts import section
 
 _LOGGER = logging.getLogger(__name__)
 
 NOTES_UID = "notes"
-# (Name der Gruppe, „Nur Besitzer“, „Ganzer Haushalt“, „Nur für Admins sichtbar – Besitzer zuweisen“, „kein Besitzer“)
-_TEXT = {
-    "de": ("Notizen", "Nur Besitzer", "Ganzer Haushalt", "Nur für Admins sichtbar – Besitzer zuweisen", "kein Besitzer"),
-    "en": ("Notes", "Owner only", "Whole household", "Visible to admins only – assign an owner", "no owner"),
-    "fr": ("Notes", "Propriétaire seulement", "Tout le foyer", "Visible seulement par les admins – attribuer un propriétaire", "sans propriétaire"),
-    "es": ("Notas", "Solo el propietario", "Todo el hogar", "Visible solo para administradores: asigna un propietario", "sin propietario"),
-    "it": ("Note", "Solo il proprietario", "Tutta la casa", "Visibile solo agli amministratori – assegna un proprietario", "senza proprietario"),
-    "pl": ("Notatki", "Tylko właściciel", "Całe gospodarstwo", "Widoczne tylko dla administratorów – przypisz właściciela", "bez właściciela"),
-    "nl": ("Notities", "Alleen de eigenaar", "Hele huishouden", "Alleen zichtbaar voor beheerders – wijs een eigenaar toe", "geen eigenaar"),
-}
 _PRETTY = "ha smartlists notes"
 
 
 def texts(hass: HomeAssistant) -> tuple[str, str, str, str, str]:
-    return _TEXT.get((hass.config.language or "en").split("-")[0], _TEXT["en"])
+    """(Name der Gruppe, „Nur Besitzer“, „Ganzer Haushalt“, „Nur für Admins sichtbar …“, „kein Besitzer“)"""
+    t = section("notes", hass.config.language)
+    return (t["title"], t["owner_only"], t["household"], t["admins_only"], t["no_owner"])
 
 
 def notes_subentry(entry: ConfigEntry) -> ConfigSubentry | None:
@@ -96,7 +89,7 @@ async def async_sync(hass: HomeAssistant, entry: ConfigEntry) -> int:
 def async_setup(hass: HomeAssistant, entry: ConfigEntry):
     """Beim Start, sobald Home Assistant fertig ist (dann gibt es die lokalen To-do-Listen) und wenn sich an den
     Notizen etwas ändert. Liefert die Funktion zum Abmelden."""
-    from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+    from homeassistant.helpers.start import async_at_started
     from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
     from .const import SIGNAL_DATA_CHANGED
@@ -124,7 +117,7 @@ def async_setup(hass: HomeAssistant, entry: ConfigEntry):
     hass.async_create_task(_sync())
     stops = [async_dispatcher_connect(hass, SIGNAL_DATA_CHANGED, _later)]
     if not hass.is_running:
-        stops.append(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _later))
+        stops.append(async_at_started(hass, _later))  # lässt sich auch nach dem Start abmelden, ohne Fehler im Log
 
     def _stop() -> None:
         for stop in stops:

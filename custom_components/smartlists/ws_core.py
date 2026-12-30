@@ -19,6 +19,7 @@ from .ws_common import (
     _denied,
     _learning,
 )
+from .texts import error
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smartlists/config", vol.Optional("language"): str})
@@ -154,7 +155,7 @@ def ws_set_user_settings(hass: HomeAssistant, connection: websocket_api.ActiveCo
     """Jeder Benutzer ändert nur seine eigenen Einstellungen; den Haushalts-Standard nur Admins."""
     learning = _learning(hass)
     if msg["scope"] == "household" and not connection.user.is_admin:
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Nur Administratoren können den Standard ändern.")
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, error("admin_only_default"))
         return
     try:
         if msg["scope"] == "household":

@@ -76,6 +76,13 @@ const STYLE = `
   .sugg .n b { font-weight:600; }
   .sugg .u { font-size:.75rem; color:var(--secondary-text-color); }
   .sugg .s { color:var(--secondary-text-color); opacity:.7; display:flex; }
+  .sugg small { display:block; font-size:.8rem; color:var(--secondary-text-color); margin-top:2px; }
+  .sugg li.dplain { background:color-mix(in srgb, var(--sl-accent) 12%, transparent); }
+  .sugg li.dplain.active { background:color-mix(in srgb, var(--sl-accent) 26%, transparent); }
+  .sugg li.dhead, .sugg li.dhead:hover { cursor:default; background:none; font-size:.8rem; color:var(--secondary-text-color); padding:8px 12px 4px; }
+  .sugg li.ddeal { border-top:1px solid var(--divider-color,#ddd); }
+  .sugg .dprice { display:flex; flex-direction:column; align-items:flex-end; white-space:nowrap; }
+  .sugg .dbest { font-size:.7rem; font-weight:700; background:#1d6b3a; color:#fff; border-radius:5px; padding:1px 6px; margin-top:3px; }
   .sugg .in { font-size:.72rem; color:var(--secondary-text-color); font-style:italic; }
 
   .frequent { display:flex; gap:6px; overflow-x:auto; padding:2px 16px 10px; scrollbar-width:none; }
@@ -126,9 +133,7 @@ const STYLE = `
   .group-title.bar.closed .chev { transform:rotate(-90deg); }
   .fchip.flbl { display:inline-flex; align-items:center; gap:2px; border-color:transparent; color:var(--secondary-text-color); padding-left:2px; font-size:.75rem; }
   .fchip.flbl .chev { transition:transform .15s; } .fchip.flbl.closed .chev { transform:rotate(-90deg); }
-  .dealhint { border:none; font:inherit; font-size:.72rem; font-weight:700; background:#f2b705; color:#1a1a1a; border-radius:9px; padding:1px 8px 1px 2px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; }
-  .dealhint .dstore { color:#fff; border-radius:7px; padding:0 6px; font-size:.66rem; line-height:1.5; }
-  .dealhint .duntil, .dealhint .dmore { font-weight:500; opacity:.8; }
+  .dealhint { border:none; font:inherit; font-size:.72rem; font-weight:700; background:#f2b705; color:#1a1a1a; border-radius:9px; padding:1px 8px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; }
   .group-title.bar small { color:var(--secondary-text-color); font-weight:400; font-size:.78rem; }
   /* schmale Karte: Stift/Papierkorb ausblenden – Bearbeiten über die Geste (Einstellungen → Bedienung) */
   .listwrap { container-type:inline-size; }

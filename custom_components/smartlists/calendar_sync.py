@@ -13,6 +13,8 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
+from .texts import section
+
 _LOGGER = logging.getLogger(__name__)
 MINUTES = 30
 RETRIES = 10  # so oft (einmal je Minute) wird ein Termin, der sich nicht entfernen ließ, noch einmal versucht
@@ -122,15 +124,13 @@ async def async_retry(hass: HomeAssistant, extras: Any) -> int:
                 extras.set_item_mark(entity_id, uid, {"cal": {**cal, "tries": tries}})
                 continue
             extras.set_item_mark(entity_id, uid, {"cal": {k: v for k, v in cal.items() if k not in ("pending", "tries")}})
-            german = str(hass.config.language).startswith("de")
             from . import problems
 
             problems.report(hass, "SL-CAL-01", str(cal.get("entity") or ""))
             await hass.services.async_call("persistent_notification", "create", {
                 "title": "SmartLists (SL-CAL-01)",
-                "message": (f"Der Termin „{cal.get('summary')}“ ließ sich im Kalender {cal.get('entity')} nicht entfernen. Bitte dort von Hand löschen."
-                            if german else
-                            f"The event “{cal.get('summary')}” could not be removed from the calendar {cal.get('entity')}. Please delete it there by hand."),
+                "message": section("messages", hass.config.language)["calendar_not_removed"].format(
+                    name=cal.get("summary"), calendar=cal.get("entity")),
                 "notification_id": f"smartlists_cal_{uid}"}, blocking=False)
     return done
 

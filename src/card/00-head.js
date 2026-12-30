@@ -46,7 +46,7 @@ const ICON = {
 };
 
 // Wird beim Release mit manifest.json hochgezählt; weicht sie von der Integration ab, ist die Karte im Browser-Cache veraltet
-const CARD_VERSION = "4.4.1";
+const CARD_VERSION = "4.5.0";
 // Fehlgeschlagene Server-Aufrufe, die die Oberfläche nicht aufhalten sollen: wenigstens in der Browser-Konsole zeigen
 const slWarn = (what, err) => { try { console.warn(`SmartLists: ${what} failed –`, (err && err.message) || err); } catch (e) { /* */ } };
 const SORT_MODES = ["category", "alpha", "added", "list"];
@@ -68,22 +68,10 @@ const CARD_DEFAULTS = {
   filter_store: "", filter_store_untagged: false, filter_person: "", filter_tag: "", filter_category: [], filter_offers: false,
   filter_tags_new_items: true, show_filter_chips: false,
 };
-// Gleiche Kategorien wie categories.py (Reihenfolge = Sortierung)
-const CATEGORY_DEFS = [
-  ["obst_gemuese", "🥬", {"de": "Obst & Gemüse", "en": "Fruit & veg", "fr": "Fruits & légumes", "es": "Frutas y verduras", "it": "Frutta e verdura", "pl": "Owoce i warzywa", "nl": "Groente & fruit"}],
-  ["fleisch", "🥩", {"de": "Fleisch- & Fischtheke", "en": "Meat & fish", "fr": "Viande & poisson", "es": "Carne y pescado", "it": "Carne e pesce", "pl": "Mięso i ryby", "nl": "Vlees & vis"}],
-  ["kuehlung", "🥛", {"de": "Kühlung", "en": "Chilled & dairy", "fr": "Frais & produits laitiers", "es": "Refrigerados y lácteos", "it": "Freschi e latticini", "pl": "Nabiał i chłodzone", "nl": "Zuivel & gekoeld"}],
-  ["grundnahrung", "🥫", {"de": "Konserven & Trockensortiment", "en": "Pantry & tins", "fr": "Épicerie & conserves", "es": "Despensa y conservas", "it": "Dispensa e scatolame", "pl": "Spiżarnia i konserwy", "nl": "Voorraad & conserven"}],
-  ["backwaren", "🍞", {"de": "Brot & Backwaren", "en": "Bread & bakery", "fr": "Pain & boulangerie", "es": "Pan y bollería", "it": "Pane e prodotti da forno", "pl": "Pieczywo", "nl": "Brood & bakkerij"}],
-  ["getraenke", "🥤", {"de": "Getränke", "en": "Drinks", "fr": "Boissons", "es": "Bebidas", "it": "Bevande", "pl": "Napoje", "nl": "Dranken"}],
-  ["suessigkeiten", "🍫", {"de": "Süßwaren & Snacks", "en": "Sweets & snacks", "fr": "Confiserie & snacks", "es": "Dulces y snacks", "it": "Dolci e snack", "pl": "Słodycze i przekąski", "nl": "Snoep & snacks"}],
-  ["haushalt", "🧹", {"de": "Haushalt", "en": "Household", "fr": "Entretien", "es": "Hogar y limpieza", "it": "Casa e pulizia", "pl": "Chemia domowa", "nl": "Huishouden"}],
-  ["drogerie", "🧴", {"de": "Drogerie", "en": "Personal care", "fr": "Hygiène & beauté", "es": "Higiene y belleza", "it": "Igiene e bellezza", "pl": "Drogeria", "nl": "Verzorging"}],
-  ["tiefkuehl", "❄️", {"de": "Tiefkühl", "en": "Frozen", "fr": "Surgelés", "es": "Congelados", "it": "Surgelati", "pl": "Mrożonki", "nl": "Diepvries"}],
-  ["tierbedarf", "🐕", {"de": "Tierbedarf", "en": "Pets", "fr": "Animaux", "es": "Mascotas", "it": "Animali", "pl": "Zwierzęta", "nl": "Huisdieren"}],
-  ["sonstiges", "📦", {"de": "Sonstiges", "en": "Other", "fr": "Autres", "es": "Otros", "it": "Altro", "pl": "Inne", "nl": "Overig"}],
-];
-const categoryOptions = (lang) => CATEGORY_DEFS.map(([id, emoji, names]) => [id, `${emoji} ${names[lang] || names.en}`]);
+// Gleiche Kategorien wie categories.py (Reihenfolge = Sortierung); Namen je Sprache: cat_… (src/lang, server → category)
+const CATEGORY_DEFS = [["obst_gemuese", "🥬"], ["fleisch", "🥩"], ["kuehlung", "🥛"], ["grundnahrung", "🥫"], ["backwaren", "🍞"], ["getraenke", "🥤"],
+  ["suessigkeiten", "🍫"], ["haushalt", "🧹"], ["drogerie", "🧴"], ["tiefkuehl", "❄️"], ["tierbedarf", "🐕"], ["sonstiges", "📦"]];
+const categoryOptions = (lang) => CATEGORY_DEFS.map(([id, emoji]) => [id, `${emoji} ${slTexts(lang)["cat_" + id]}`]);
 // Vorlagen für den Editor: setzen viele Optionen auf einmal, danach ist alles einzeln änderbar
 const PRESETS = {
   family:    { values: { view: "list", density: "normal", show_filter_chips: true, show_add: true, show_frequent: true, show_stepper: true, show_import: true } },

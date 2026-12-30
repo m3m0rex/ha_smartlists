@@ -1,33 +1,45 @@
 # Translations
 
-Every language is one JSON file:
+Every language is **one file** in this folder: `de.json`, `en.json`, `fr.json` … It holds all texts of SmartLists.
 
-| Folder | Used by |
+You do not have to be a programmer to help. Texts are in quotation marks after the colon – only change that part:
+
+```json
+"cancel": "Cancel",
+```
+
+- Leave the name on the left (`"cancel"`) and everything in curly brackets (`{n}`, `{name}`) as it is.
+- You do not have to translate everything. What is missing is shown in English.
+
+## Without GitHub knowledge
+
+1. Open the file of your language here on GitHub (new language: `en.json`) and download it (⭳ *Download raw file*).
+2. Change it with any text editor. New language: rename the file to its two-letter code, e.g. `pt.json`, and write the
+   name of the language at the very top: `"language": "Português"`.
+3. [Open an issue](https://github.com/m3m0rex/ha_smartlists/issues/new) (a free GitHub account is needed) and drag the
+   file into the text field. If GitHub does not accept it, rename it to `pt.txt`. The rest is done for you.
+
+## With a pull request
+
+Change or add the file in `src/lang/` and open the pull request; that is all. The checks tell you in plain words if a
+name or a placeholder is wrong. Nothing has to be built.
+
+## What is in the file
+
+| Section | Shown where |
 | --- | --- |
-| `src/lang/card/` | SmartLists card, settings and sidebar page |
-| `src/lang/discounts/` | SmartDiscounts card (offers) |
+| `language` | name of the language in the settings |
+| `card` | card, settings, sidebar page |
+| `home_assistant` | setup and options in Home Assistant, names of sensors |
+| `server` | error messages, notifications, voice answers, page for shared links, categories |
 
-`de.json` is the reference – it defines which entries exist. `en.json` is the fallback: an entry missing in another
-language is shown in English.
+Two things are separate and optional, because they are not translations:
 
-## Fix or improve a text
+- **Word list** for recognising categories ("milk" → Chilled): `custom_components/smartlists/packs/<code>.json`.
+  Without one, the English list is used; everyone can also upload their own in the settings.
+- **Voice sentences** for Assist: `custom_components/smartlists/sentences/<code>.yaml`.
 
-Edit the entry in `<language>.json`, then run
+## For maintainers
 
-```
-python scripts/build_card.py
-python -m pytest -q tests
-```
-
-and open a pull request with the changed JSON file **and** the rebuilt files in `custom_components/smartlists/www/`.
-
-## Add a language
-
-1. Copy `en.json` to `<code>.json` in both folders (`code` = two letters as Home Assistant uses them, e.g. `nl`).
-2. Translate the values. Keep the keys and placeholders such as `{n}` or `{name}` unchanged. You do not have to
-   translate everything at once – missing entries fall back to English.
-3. Build and test as above.
-
-A new file is picked up automatically: the card uses it when Home Assistant runs in that language. Not covered by
-these files are the built-in product categories and word lists (`custom_components/smartlists/packs/`) and the
-texts Home Assistant shows itself (`custom_components/smartlists/translations/`).
+`de.json` defines which texts exist. `python scripts/build_card.py` checks all files and generates
+`www/lang/`, `translations/`, `strings.json` and `texts/` in `custom_components/smartlists/` – never edit those by hand.

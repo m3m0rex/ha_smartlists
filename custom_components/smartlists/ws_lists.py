@@ -15,6 +15,7 @@ from .const import DOMAIN
 from .ws_common import (
     _list_command,
 )
+from .texts import error
 
 # Kennung einer Änderung aus der Karte – eine Wiederholung nach Verbindungsabbruch wird nicht doppelt ausgeführt
 _OP_ID = vol.All(str, vol.Length(min=6, max=64))
@@ -160,12 +161,12 @@ async def ws_set_item_marks(hass: HomeAssistant, msg: dict[str, Any], context: A
     from . import calendar_sync
 
     if not lists.list_permissions(hass, msg["entity_id"]).get("toggle"):
-        raise lists.ListError("Auf dieser Liste darfst du das nicht.")
+        raise lists.ListError(error("list_forbidden"))
     extras = hass.data.get(DOMAIN, {}).get("extras")
     if extras is None:
-        raise lists.ListError("SmartLists ist noch nicht bereit.")
+        raise lists.ListError(error("not_ready"))
     if msg.get("calendar") and not str(msg["calendar"]).startswith("calendar."):
-        raise lists.ListError("Das ist kein Kalender.")
+        raise lists.ListError(error("not_a_calendar"))
     changes = {k: msg[k] for k in ("favorite", "due", "remind", "name", "repeat") if k in msg}
     user = msg.get("_user")
     if changes.get("remind") and user is not None:
@@ -190,7 +191,7 @@ async def ws_set_item_marks(hass: HomeAssistant, msg: dict[str, Any], context: A
             cal = await calendar_sync.async_add(hass, wanted, str(msg.get("name") or mark.get("name") or "SmartLists"), due,
                                                 state.name if state else "")
         except Exception as err:  # noqa: BLE001 – Fälligkeit bleibt, nur der Termin fehlt
-            raise lists.ListError(f"Fälligkeit gespeichert, aber der Kalender hat den Termin nicht angenommen: {err}") from err
+            raise lists.ListError(error("calendar_failed", error=err)) from err
         mark = extras.set_item_mark(msg["entity_id"], msg["uid"], {"cal": cal})
     return {"favorite": bool(mark.get("fav")), "due": mark.get("due"), "remind": bool(mark.get("remind")),
             "repeat": mark.get("repeat"), "calendar": (mark.get("cal") or {}).get("entity")}

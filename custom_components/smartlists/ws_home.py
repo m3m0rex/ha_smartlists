@@ -15,6 +15,7 @@ from .ws_common import (
     _extras,
     _learning,
 )
+from .texts import error
 
 
 # ----------------------------------------------------------------------
@@ -70,7 +71,7 @@ def ws_export(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
 def ws_import(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     try:
         counts = _learning(hass).import_data(msg["data"], msg["replace"])
-        _extras(hass).import_data(msg["data"].get("extras") or {})
+        counts = {**counts, **_extras(hass).import_data(msg["data"].get("extras") or {}, msg["replace"])}
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_import", str(err))
         return
@@ -105,7 +106,7 @@ def ws_set_automation(hass: HomeAssistant, connection: websocket_api.ActiveConne
         settings["barcode_custom_agent"] = clean_agent(raw["barcode_custom_agent"])
     url = settings.get("barcode_custom_url")
     if url and not url.startswith("https://"):
-        connection.send_error(msg["id"], "invalid", "Eigener Dienst: Adresse muss mit https:// beginnen.")
+        connection.send_error(msg["id"], "invalid", error("barcode_url"))
         return
     _learning(hass).set_automation(settings)
     connection.send_result(msg["id"], {"settings": _learning(hass).automation})

@@ -26,8 +26,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import list_stats
-from .const import DOMAIN, SUBENTRY_COMBINED, SUBENTRY_OWN, SUBENTRY_OWN_GROUP
+from .const import DOMAIN, SUBENTRY_COMBINED, SUBENTRY_OWN, SUBENTRY_OWN_GROUP, find_device, via_device
 from .devices import SIGNAL_DEVICES_CHANGED, Devices
+from .learning import currency_symbols
+from .texts import message
 
 MANUFACTURER_FALLBACK = "SmartLists Go"
 # parent device of all connected apps (they are shown as "connected via SmartLists Go")
@@ -46,11 +48,11 @@ def app_device_info(hass: HomeAssistant, device_id: str) -> DeviceInfo | None:
         return None
     return DeviceInfo(
         identifiers={device_identifier(device_id)},
-        name=d.get("name") or "Gerät",
+        name=d.get("name") or message("device"),
         manufacturer=d.get("manufacturer") or MANUFACTURER_FALLBACK,
         model=d.get("model"),
         sw_version=d.get("app_version"),
-        via_device=APPS_DEVICE,
+        **via_device(dr.async_get(hass), APPS_DEVICE),
     )
 
 
@@ -73,7 +75,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         if device_id in known or device_id not in devices.devices:
             return
         known.add(device_id)
-        async_add_entities([cls(devices, device_id) for cls in (
+        async_add_entities([cls(hass, devices, device_id) for cls in (
             LastSeenSensor, AppVersionSensor, AppUserSensor, AppLastSyncSensor, AppPendingSensor, AppLatestVersionSensor, AppBackupSensor)],
             **({"config_subentry_id": apps_sub} if apps_sub else {}))
 
@@ -109,7 +111,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         # aus der Liste genommen → HA-Gerät (samt Sensoren) entfernen
         known.discard(device_id)
         registry = dr.async_get(hass)
-        if (device := registry.async_get_device(identifiers={device_identifier(device_id)})) is not None:
+        if (device := find_device(registry, device_identifier(device_id))) is not None:
             registry.async_remove_device(device.id)
 
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_DEVICES_CHANGED, _changed))
@@ -119,11 +121,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 def _update_device_info(hass: HomeAssistant, devices: Devices, device_id: str) -> None:
     """Name/Modell/Version am HA-Gerät nachziehen (z.B. nach App-Update)."""
     registry = dr.async_get(hass)
-    device = registry.async_get_device(identifiers={device_identifier(device_id)})
+    device = find_device(registry, device_identifier(device_id))
     if device is None:
         return
     d = devices.devices[device_id]
-    parent = registry.async_get_device(identifiers={APPS_DEVICE})
+    parent = find_device(registry, APPS_DEVICE)
     # the name follows the app (system, user, device); a name the user gave the device in Home Assistant stays
     registry.async_update_device(device.id, sw_version=d.get("app_version"), model=d.get("model"), name=d.get("name") or device.name,
                                  manufacturer=d.get("manufacturer") or device.manufacturer,
@@ -134,14 +136,19 @@ class ExpensesMonthSensor(SensorEntity):
     _attr_has_entity_name = True
     _attr_translation_key = "expenses_month"
     _attr_icon = "mdi:cash-multiple"
-    _attr_native_unit_of_measurement = "€"
     _attr_state_class = "total"
     _attr_unique_id = "smartlists_expenses_month"
     _attr_should_poll = True  # alle 30 s – Buchungen passieren beim Abhaken
 
     def __init__(self, hass: HomeAssistant) -> None:
         self._extras = hass.data[DOMAIN]["extras"]
+        self._learning = hass.data[DOMAIN]["learning"]
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, "household")}, name="SmartLists", manufacturer="SmartLists")
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        """Währung des Haushalts (Global → Preise), wie in der Karte."""
+        return currency_symbols(self._learning.appearance)[0]
 
     @property
     def native_value(self) -> float:
@@ -194,7 +201,7 @@ class _DeviceSensor(SensorEntity):
     _attr_should_poll = False
     _key = ""
 
-    def __init__(self, devices: Devices, device_id: str) -> None:
+    def __init__(self, hass: HomeAssistant, devices: Devices, device_id: str) -> None:
         self._devices = devices
         self._device_id = device_id
         d = devices.devices[device_id]
@@ -202,11 +209,11 @@ class _DeviceSensor(SensorEntity):
         self._attr_translation_key = self._key
         self._attr_device_info = DeviceInfo(
             identifiers={device_identifier(device_id)},
-            name=d.get("name") or "Gerät",
+            name=d.get("name") or message("device"),
             manufacturer=d.get("manufacturer") or MANUFACTURER_FALLBACK,
             model=d.get("model"),
             sw_version=d.get("app_version"),
-            via_device=APPS_DEVICE,
+            **via_device(dr.async_get(hass), APPS_DEVICE),
         )
 
     @property

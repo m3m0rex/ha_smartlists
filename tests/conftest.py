@@ -57,6 +57,9 @@ class _Stub(metaclass=_StubMeta):
             return args[0]  # @dekorator(...) mit Argumenten
         return self
 
+    def __iter__(self):
+        return iter(())
+
     def __getattr__(self, name):
         if name.startswith("__"):
             raise AttributeError(name)
@@ -141,3 +144,8 @@ if "homeassistant.components.websocket_api" not in sys.modules:
         "homeassistant.components.websocket_api", websocket_command=_ws_command, async_response=lambda func: func,
         require_admin=lambda func: func, ERR_UNAUTHORIZED="unauthorized", ERR_NOT_FOUND="not_found", ActiveConnection=object,
         async_register_command=lambda hass, handler: hass.data.setdefault("_ws", []).append(handler))
+
+# Meldungen in den Tests auf Deutsch (in Home Assistant: dessen Sprache, siehe texts.py)
+from smartlists import texts as _texts  # noqa: E402
+
+_texts.set_default("de")

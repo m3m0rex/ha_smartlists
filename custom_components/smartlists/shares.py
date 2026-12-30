@@ -31,6 +31,7 @@ from homeassistant.helpers.storage import Store
 
 from . import storage
 from .const import DOMAIN
+from .texts import code as text_language, error, every
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -200,7 +201,7 @@ class Shares:
             raise ValueError("check: off, soft, on")
         self._cleanup()
         if len(self.links) >= MAX_LINKS:
-            raise ValueError(f"Höchstens {MAX_LINKS} Links – bitte alte widerrufen")
+            raise ValueError(error("max_links", n=MAX_LINKS))
         token = secrets.token_urlsafe(32)
         h = _hash(token)
         now = int(time.time())
@@ -210,7 +211,7 @@ class Shares:
                          "approve": bool(approve and add)}  # Hinzugefügtes erst nach Freigabe in die Liste
         if password:
             if len(password) > MAX_PASSWORD:
-                raise ValueError("Passwort zu lang")
+                raise ValueError(error("password_long"))
             self.links[h]["pw"] = make_password(password)
         self._save()
         return {"id": h[:16], "token": token, **self.describe(h)}
@@ -305,7 +306,7 @@ class Shares:
             link["expires"] = int(time.time()) + int(hours) * 3600 if hours else None
         if password is not None:
             if len(password) > MAX_PASSWORD:
-                raise ValueError("Passwort zu lang")
+                raise ValueError(error("password_long"))
             if password:
                 link["pw"] = make_password(password)
             else:
@@ -586,7 +587,7 @@ class SharePageView(HomeAssistantView):
 
     async def get(self, request: web.Request, token: str) -> web.Response:
         lang = (request.headers.get("Accept-Language") or "en")[:2].lower()
-        return web.Response(text=SHARE_PAGE.replace("__LANG__", lang if lang in SHARE_TEXTS else "en"),
+        return web.Response(text=SHARE_PAGE.replace("__LANG__", text_language(lang)),
                             content_type="text/html", headers={**SECURITY_HEADERS, "Content-Security-Policy": PAGE_CSP})
 
 
@@ -603,16 +604,6 @@ def _count_label(info: dict[str, Any]) -> str:
 def _size_label(info: dict[str, Any]) -> str:
     return f"{_fmt_num(info.get('quantity'))}\u00a0{info['unit']}" if info.get("unit") and info.get("quantity") is not None else ""
 
-
-SHARE_TEXTS = {
-    "de": {"marked_h": "Markiert", "open": "offen", "done": "erledigt", "add": "Hinzufügen", "placeholder": "Artikel hinzufügen …", "gone": "Dieser Link ist abgelaufen oder wurde widerrufen.", "until": "gültig bis", "soft": "von dir markiert", "error": "Das hat nicht geklappt – bitte neu laden.", "name_ask": "Wie heißt du?", "name_help": "Bitte gib deinen Namen an. Er erscheint bei dem, was du markierst oder hinzufügst – so sieht man, von wem es kommt. Er wird nur auf diesem Gerät gemerkt.", "name_ph": "Vorname", "name_go": "Weiter", "name_skip": "ohne Namen weiter", "you": "du bist", "anon": "ohne Namen", "change": "ändern", "offer": "Angebot", "offer_expired": "abgelaufen", "pw_help": "Diese Liste ist mit einem Passwort geschützt.", "pw_ph": "Passwort", "pw_wrong": "Passwort falsch – bitte noch einmal.", "pw_ask": "Passwort eingeben", "added_by": "von {name} hinzugefügt", "you_short": "dir", "search": "Suchen", "search_ph": "Artikel suchen …", "no_hits": "Nichts gefunden.", "sort": "Sortierung", "sort_cat": "Kategorie", "sort_store": "Markt", "sort_alpha": "A–Z", "sort_added": "Hinzugefügt", "no_store": "ohne Markt", "shared_until": "Geteilt bis {date}", "left_days": "noch {n} Tage", "left_hours": "noch {n} Std.", "shared_forever": "Geteilt, bis der Link widerrufen wird", "hello": "Hallo {name}", "pending": "Wartet auf Freigabe"},
-    "en": {"marked_h": "Marked", "open": "open", "done": "done", "add": "Add", "placeholder": "Add an item …", "gone": "This link has expired or was revoked.", "until": "valid until", "soft": "marked by you", "error": "That did not work – please reload.", "name_ask": "What's your name?", "name_help": "Please enter your name. It is shown with what you mark or add – so everyone sees who it came from. It is only remembered on this device.", "name_ph": "First name", "name_go": "Continue", "name_skip": "continue without a name", "you": "you are", "anon": "without a name", "change": "change", "offer": "Offer", "offer_expired": "expired", "pw_help": "This list is protected with a password.", "pw_ph": "Password", "pw_wrong": "Wrong password – please try again.", "pw_ask": "Enter password", "added_by": "added by {name}", "you_short": "you", "search": "Search", "search_ph": "Search items …", "no_hits": "Nothing found.", "sort": "Sort", "sort_cat": "Category", "sort_store": "Store", "sort_alpha": "A–Z", "sort_added": "Added", "no_store": "no store", "shared_until": "Shared until {date}", "left_days": "{n} days left", "left_hours": "{n} h left", "shared_forever": "Shared until the link is revoked", "hello": "Hello {name}", "pending": "Waiting for approval"},
-    "fr": {"marked_h": "Marqués", "open": "à faire", "done": "fait", "add": "Ajouter", "placeholder": "Ajouter un article …", "gone": "Ce lien a expiré ou a été révoqué.", "until": "valable jusqu'au", "soft": "marqué par toi", "error": "Ça n'a pas marché – recharge la page.", "name_ask": "Comment t'appelles-tu ?", "name_help": "Ton nom apparaît avec ce que tu coches ou ajoutes – on voit ainsi de qui ça vient. Il n'est retenu que sur cet appareil.", "name_ph": "Prénom", "name_go": "Continuer", "name_skip": "continuer sans nom", "you": "tu es", "anon": "sans nom", "change": "modifier", "offer": "Promo", "offer_expired": "expiré", "pw_help": "Cette liste est protégée par un mot de passe.", "pw_ph": "Mot de passe", "pw_wrong": "Mot de passe incorrect – réessaie.", "pw_ask": "Saisir le mot de passe", "added_by": "ajouté par {name}", "you_short": "toi", "search": "Rechercher", "search_ph": "Rechercher un article …", "no_hits": "Rien trouvé.", "sort": "Tri", "sort_cat": "Catégorie", "sort_store": "Magasin", "sort_alpha": "A–Z", "sort_added": "Ajout", "no_store": "sans magasin", "shared_until": "Partagée jusqu'au {date}", "left_days": "encore {n} jours", "left_hours": "encore {n} h", "shared_forever": "Partagée jusqu'à la révocation du lien", "hello": "Bonjour {name}", "pending": "En attente de validation"},
-    "es": {"marked_h": "Marcados", "open": "pendientes", "done": "hecho", "add": "Añadir", "placeholder": "Añadir artículo …", "gone": "Este enlace ha caducado o se ha revocado.", "until": "válido hasta", "soft": "marcado por ti", "error": "No ha funcionado – recarga la página.", "name_ask": "¿Cómo te llamas?", "name_help": "Tu nombre aparece con lo que marcas o añades – así se ve de quién viene. Solo se guarda en este dispositivo.", "name_ph": "Nombre", "name_go": "Continuar", "name_skip": "continuar sin nombre", "you": "eres", "anon": "sin nombre", "change": "cambiar", "offer": "Oferta", "offer_expired": "caducada", "pw_help": "Esta lista está protegida con contraseña.", "pw_ph": "Contraseña", "pw_wrong": "Contraseña incorrecta – inténtalo de nuevo.", "pw_ask": "Introduce la contraseña", "added_by": "añadido por {name}", "you_short": "ti", "search": "Buscar", "search_ph": "Buscar artículo …", "no_hits": "No se encontró nada.", "sort": "Orden", "sort_cat": "Categoría", "sort_store": "Tienda", "sort_alpha": "A–Z", "sort_added": "Añadido", "no_store": "sin tienda", "shared_until": "Compartida hasta {date}", "left_days": "quedan {n} días", "left_hours": "quedan {n} h", "shared_forever": "Compartida hasta que se revoque el enlace", "hello": "Hola {name}", "pending": "Pendiente de aprobación"},
-    "it": {"marked_h": "Segnati", "open": "da fare", "done": "fatto", "add": "Aggiungi", "placeholder": "Aggiungi un articolo …", "gone": "Questo link è scaduto o è stato revocato.", "until": "valido fino al", "soft": "segnato da te", "error": "Non ha funzionato – ricarica la pagina.", "name_ask": "Come ti chiami?", "name_help": "Il tuo nome compare con ciò che segni o aggiungi – così si vede da chi arriva. Viene ricordato solo su questo dispositivo.", "name_ph": "Nome", "name_go": "Continua", "name_skip": "continua senza nome", "you": "sei", "anon": "senza nome", "change": "cambia", "offer": "Offerta", "offer_expired": "scaduta", "pw_help": "Questa lista è protetta da password.", "pw_ph": "Password", "pw_wrong": "Password errata – riprova.", "pw_ask": "Inserisci la password", "added_by": "aggiunto da {name}", "you_short": "te", "search": "Cerca", "search_ph": "Cerca articolo …", "no_hits": "Nessun risultato.", "sort": "Ordine", "sort_cat": "Categoria", "sort_store": "Negozio", "sort_alpha": "A–Z", "sort_added": "Aggiunta", "no_store": "senza negozio", "shared_until": "Condivisa fino al {date}", "left_days": "ancora {n} giorni", "left_hours": "ancora {n} h", "shared_forever": "Condivisa finché il link non viene revocato", "hello": "Ciao {name}", "pending": "In attesa di approvazione"},
-    "pl": {"marked_h": "Oznaczone", "open": "do kupienia", "done": "zrobione", "add": "Dodaj", "placeholder": "Dodaj produkt …", "gone": "Ten link wygasł lub został cofnięty.", "until": "ważny do", "soft": "oznaczone przez ciebie", "error": "Nie udało się – odśwież stronę.", "name_ask": "Jak masz na imię?", "name_help": "Twoje imię pojawi się przy tym, co oznaczysz lub dodasz – widać wtedy, od kogo to jest. Zapamiętywane tylko na tym urządzeniu.", "name_ph": "Imię", "name_go": "Dalej", "name_skip": "dalej bez imienia", "you": "jesteś", "anon": "bez imienia", "change": "zmień", "offer": "Promocja", "offer_expired": "wygasła", "pw_help": "Ta lista jest chroniona hasłem.", "pw_ph": "Hasło", "pw_wrong": "Złe hasło – spróbuj ponownie.", "pw_ask": "Wpisz hasło", "added_by": "dodane przez {name}", "you_short": "ciebie", "search": "Szukaj", "search_ph": "Szukaj produktu …", "no_hits": "Nic nie znaleziono.", "sort": "Sortowanie", "sort_cat": "Kategoria", "sort_store": "Sklep", "sort_alpha": "A–Z", "sort_added": "Dodane", "no_store": "bez sklepu", "shared_until": "Udostępniona do {date}", "left_days": "zostało {n} dni", "left_hours": "zostało {n} godz.", "shared_forever": "Udostępniona do cofnięcia linku", "hello": "Cześć {name}", "pending": "Czeka na zatwierdzenie"},
-    "nl": {"marked_h": "Gemarkeerd", "open": "open", "done": "klaar", "add": "Toevoegen", "placeholder": "Artikel toevoegen …", "gone": "Deze link is verlopen of ingetrokken.", "until": "geldig tot", "soft": "door jou gemarkeerd", "error": "Dat is niet gelukt – laad de pagina opnieuw.", "name_ask": "Hoe heet je?", "name_help": "Vul je naam in. Die staat bij wat je markeert of toevoegt – zo ziet iedereen van wie het komt. Hij wordt alleen op dit apparaat onthouden.", "name_ph": "Voornaam", "name_go": "Verder", "name_skip": "verder zonder naam", "you": "je bent", "anon": "zonder naam", "change": "wijzigen", "offer": "Aanbieding", "offer_expired": "verlopen", "pw_help": "Deze lijst is beveiligd met een wachtwoord.", "pw_ph": "Wachtwoord", "pw_wrong": "Wachtwoord onjuist – probeer het opnieuw.", "pw_ask": "Wachtwoord invoeren", "added_by": "toegevoegd door {name}", "you_short": "jou", "search": "Zoeken", "search_ph": "Artikel zoeken …", "no_hits": "Niets gevonden.", "sort": "Sortering", "sort_cat": "Categorie", "sort_store": "Winkel", "sort_alpha": "A–Z", "sort_added": "Toegevoegd", "no_store": "zonder winkel", "shared_until": "Gedeeld tot {date}", "left_days": "nog {n} dagen", "left_hours": "nog {n} uur", "shared_forever": "Gedeeld tot de link wordt ingetrokken", "hello": "Hallo {name}", "pending": "Wacht op goedkeuring"},
-}
 
 SHARE_PAGE = """<!doctype html><html lang="__LANG__"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
@@ -823,7 +814,7 @@ load();setInterval(function(){if(!document.hidden&&!asking&&!typing()&&!app.quer
 def _page() -> str:
     import json
 
-    return SHARE_PAGE.replace("__TEXTS__", json.dumps(SHARE_TEXTS, ensure_ascii=False))
+    return SHARE_PAGE.replace("__TEXTS__", json.dumps(every("share"), ensure_ascii=False))
 
 
 SHARE_PAGE = _page()

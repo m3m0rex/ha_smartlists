@@ -10,8 +10,9 @@ python scripts/build_card.py          # build
 python scripts/build_card.py --check  # fail if the built file is out of date
 ```
 
-Texts live in one file per language under `src/lang/card/` (`de.json` is the reference, `en.json` the fallback); a new
-file there is picked up by the build. The offers card is a project of its own in the repository
+All texts of a language – card, Home Assistant dialogs, messages, shared page – live in one file, `src/lang/<code>.json`
+(`de.json` is the reference, `en.json` the fallback). The build generates `www/lang/`, `translations/`, `strings.json`
+and `texts/` from it; a new file is picked up by itself. See [Translations](https://github.com/m3m0rex/ha_smartlists/blob/main/src/lang/README.md). The offers card is a project of its own in the repository
 `ha_smartdiscounts-card` and is no longer part of this one.
 
 ## Tests

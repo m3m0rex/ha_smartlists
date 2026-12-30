@@ -23,30 +23,15 @@ from homeassistant.helpers.storage import Store
 
 from . import storage
 from .const import DOMAIN
+from .texts import error, section
 
 _LOGGER = logging.getLogger(__name__)
 STORAGE_KEY = storage.key("notify")
 BATCH_SECONDS = 60
-TEXTS = {
-    "de": {"via_link": "etwas (über geteilten Link)", "added": "{who} hat {items} auf {list} gesetzt", "checked": "{who} hat {items} abgehakt ({list})",
-           "someone": "Jemand", "and": "und", "more": "{n} weitere", "test": "Testnachricht – Benachrichtigungen kommen an."},
-    "en": {"via_link": "something (via shared link)", "added": "{who} added {items} to {list}", "checked": "{who} checked off {items} ({list})",
-           "someone": "Someone", "and": "and", "more": "{n} more", "test": "Test message – notifications arrive."},
-    "fr": {"via_link": "quelque chose (via un lien partagé)", "added": "{who} a ajouté {items} à {list}", "checked": "{who} a coché {items} ({list})",
-           "someone": "Quelqu'un", "and": "et", "more": "{n} autres", "test": "Message de test – les notifications arrivent."},
-    "es": {"via_link": "algo (mediante enlace compartido)", "added": "{who} ha añadido {items} a {list}", "checked": "{who} ha marcado {items} ({list})",
-           "someone": "Alguien", "and": "y", "more": "{n} más", "test": "Mensaje de prueba – las notificaciones llegan."},
-    "it": {"via_link": "qualcosa (tramite link condiviso)", "added": "{who} ha aggiunto {items} a {list}", "checked": "{who} ha spuntato {items} ({list})",
-           "someone": "Qualcuno", "and": "e", "more": "altri {n}", "test": "Messaggio di prova – le notifiche arrivano."},
-    "pl": {"via_link": "coś (przez udostępniony link)", "added": "{who} dodał(a) {items} do {list}", "checked": "{who} odhaczył(a) {items} ({list})",
-           "someone": "Ktoś", "and": "i", "more": "{n} więcej", "test": "Wiadomość testowa – powiadomienia docierają."},
-    "nl": {"via_link": "iets (via gedeelde link)", "added": "{who} heeft {items} op {list} gezet", "checked": "{who} heeft {items} afgevinkt ({list})",
-           "someone": "Iemand", "and": "en", "more": "nog {n}", "test": "Testbericht – meldingen komen aan."},
-}
 
 
 def _text(hass: HomeAssistant) -> dict[str, str]:
-    return TEXTS.get((hass.config.language or "en").split("-")[0], TEXTS["en"])
+    return section("notify", hass.config.language)
 
 
 _ID = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
@@ -135,14 +120,14 @@ class Notifier:
         for t in validate_targets(targets):
             domain, _, name = t["id"].partition(".")
             if t["kind"] == "service" and not self.hass.services.has_service("notify", name):
-                return f"Unbekannter Dienst: {t['id']}"
+                return error("service_unknown", name=t["id"])
             if t["kind"] == "entity" and self.hass.states.get(t["id"]) is None:
-                return f"Unbekannte Entität: {t['id']}"
+                return error("entity_unknown", name=t["id"])
             if t["kind"] == "custom":
                 if not is_admin:
-                    return "Eigene Dienste kann nur ein Admin eintragen."
+                    return error("service_admin_only")
                 if not self.hass.services.has_service(domain, name):
-                    return f"Unbekannter Dienst: {t['id']}"
+                    return error("service_unknown", name=t["id"])
         return None
 
     async def _deliver(self, target: dict[str, Any], title: str, message: str, tag: str, actions: list[dict[str, str]] | None = None) -> None:

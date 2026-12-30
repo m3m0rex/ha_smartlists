@@ -154,6 +154,8 @@ class Extras:
         # _watch_legacy: Benutzer, deren Datei sich noch nicht schreiben ließ – sie bleiben so lange in extras stehen.
         self._watch_stores: dict[str, Store[dict[str, Any]]] = {}
         self._watch_legacy: set[str] = set()
+        # Entitäts-ID → feste Kennung der Liste, zu der das Gemerkte gehört (list_ids.py)
+        self.list_ids: dict[str, str] = {}
 
     def _watch_store(self, user_id: str) -> Store[dict[str, Any]]:
         store = self._watch_stores.get(user_id)
@@ -213,6 +215,7 @@ class Extras:
         self.barcodes = dict(data.get("barcodes") or {})
         self.checked_at = {k: dict(v) for k, v in (data.get("checked_at") or {}).items()}
         self.trips = dict(data.get("trips") or {})
+        self.list_ids = {str(k): str(v) for k, v in (data.get("list_ids") or {}).items()}
         self.list_settings = dict(data.get("list_settings") or {})
         self.item_prices = {k: dict(v) for k, v in (data.get("item_prices") or {}).items() if isinstance(v, dict)}
         self.item_marks = {k: {u: dict(m) for u, m in v.items() if isinstance(m, dict)}
@@ -231,7 +234,7 @@ class Extras:
     def _data(self) -> dict[str, Any]:
         return {"store_order": self.store_order, "prices": self.prices, "expenses": self.expenses,
                 "templates": self.templates, "barcodes": self.barcodes, "checked_at": self.checked_at, "trips": self.trips,
-                "list_settings": self.list_settings, "mealplan": self.mealplan,
+                "list_settings": self.list_settings, "list_ids": self.list_ids, "mealplan": self.mealplan,
                 "item_prices": self.item_prices, "price_log": self.price_log, "item_marks": self.item_marks,
                 "watch": self.watch, "watch_settings": self.watch_settings, "watch_seen": self.watch_seen,
                 **({"watch_users": {u: self.watch_users[u] for u in self._watch_legacy if u in self.watch_users}} if self._watch_legacy else {})}
@@ -247,6 +250,35 @@ class Extras:
 
         if hasattr(self.hass, "loop"):
             async_dispatcher_send(self.hass, SIGNAL_DATA_CHANGED)
+
+    # ---- Was je Liste gemerkt ist (list_ids.py) ----
+    def _per_list(self) -> tuple[dict[str, Any], ...]:
+        return self.list_settings, self.item_marks, self.item_prices, self.checked_at, self.trips
+
+    def remembered_lists(self) -> set[str]:
+        return {entity_id for store in self._per_list() for entity_id in store}
+
+    @callback
+    def set_list_id(self, entity_id: str, key: str) -> None:
+        self.list_ids[entity_id] = key
+        self._save()
+
+    @callback
+    def forget_list(self, entity_id: str) -> None:
+        """Eine andere Liste hat diese Entitäts-ID übernommen: nichts von der alten weitergeben."""
+        for store in self._per_list():
+            store.pop(entity_id, None)
+        self._save()
+
+    @callback
+    def rename_list(self, old: str, new: str) -> None:
+        """Entitäts-ID geändert: das Gemerkte zieht mit."""
+        for store in (*self._per_list(), self.list_ids):
+            if old in store:
+                store[new] = store.pop(old)
+            else:
+                store.pop(new, None)
+        self._save()
 
     # ---- Markt-Reihenfolge ------------------------------------------------
     @callback
@@ -662,6 +694,18 @@ class Extras:
         return mark
 
     @callback
+    def set_mark_gone(self, entity_id: str, uid: str, gone: bool) -> None:
+        """Eintrag steht nicht (mehr) auf der Liste: zählt nicht als fällig, bleibt aber gemerkt (marks_sync.py)."""
+        mark = (self.item_marks.get(entity_id) or {}).get(uid)
+        if mark is None:
+            return
+        if gone:
+            mark["gone"] = True
+        else:
+            mark.pop("gone", None)
+        self._save()
+
+    @callback
     def clear_item_mark(self, entity_id: str, uid: str) -> None:
         key, inner = self.mark_key(entity_id, uid)
         if (self.item_marks.get(key) or {}).pop(inner, None) is not None:
@@ -676,7 +720,7 @@ class Extras:
         for entity_id, marks in self.item_marks.items():
             for uid, mark in marks.items():
                 due = str(mark.get("due") or "")
-                if not due or not mark.get("remind") or mark.get("sent") or mark.get("closed"):
+                if not due or not mark.get("remind") or mark.get("sent") or mark.get("closed") or mark.get("gone"):
                     continue
                 if (due if "T" in due else due + "T09:00") <= stamp:
                     found.append((entity_id, uid, mark))
@@ -686,14 +730,14 @@ class Extras:
         """Wiederkehrende, abgehakte Einträge, deren nächster Tag gekommen ist: (Liste, uid, Angaben)."""
         today = now_local.strftime("%Y-%m-%d")
         return [(entity_id, uid, mark) for entity_id, marks in self.item_marks.items() for uid, mark in marks.items()
-                if mark.get("repeat") and mark.get("closed") and str(mark.get("due") or "9999")[:10] <= today]
+                if mark.get("repeat") and mark.get("closed") and not mark.get("gone") and str(mark.get("due") or "9999")[:10] <= today]
 
     def due_now(self, now_local: Any) -> list[dict[str, Any]]:
         """Offene Einträge, die heute fällig oder überfällig sind – für den Sensor „Fällig“."""
         today = now_local.strftime("%Y-%m-%d")
         found = [{"entity_id": entity_id, "uid": uid, "name": mark.get("name") or "", "due": mark["due"], "overdue": str(mark["due"])[:10] < today}
                  for entity_id, marks in self.item_marks.items() for uid, mark in marks.items()
-                 if mark.get("due") and not mark.get("closed") and str(mark["due"])[:10] <= today]
+                 if mark.get("due") and not mark.get("closed") and not mark.get("gone") and str(mark["due"])[:10] <= today]
         return sorted(found, key=lambda x: str(x["due"]))
 
     def mark_by_token(self, token: str) -> tuple[str, str, dict[str, Any]] | None:
@@ -786,13 +830,15 @@ class Extras:
 
     @callback
     def reset(self, settings: bool = True, data: bool = True) -> None:
-        """settings: Gang-Reihenfolgen, Darstellung je Liste. data: Preise, Ausgaben, Vorlagen, Wochenplan, Einkäufe.
+        """settings: Gang-Reihenfolgen, Darstellung je Liste. data: Preise (auch Verlauf und Preise einzelner Einträge), Ausgaben, Vorlagen, Wochenplan, Einkäufe.
         Gemerkte Strichcodes bleiben (reiner Zwischenspeicher)."""
         if settings:
             self.store_order.clear()
             self.list_settings.clear()
         if data:
             self.prices.clear()
+            self.price_log.clear()
+            self.item_prices.clear()
             self.expenses.clear()
             self.templates.clear()
             self.mealplan.clear()

@@ -125,6 +125,11 @@ class OfferHistory:
                 self.seen.pop(key)
 
     @callback
+    def reset(self) -> None:
+        self.seen = {}
+        self._save()
+
+    @callback
     def record(self, offers: list[dict[str, Any]]) -> int:
         """Aus den Angebots-Sensoren (offers.collect) – für den Verlauf im Hintergrund."""
         today = date.today().isoformat()

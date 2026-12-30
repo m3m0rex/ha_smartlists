@@ -681,10 +681,12 @@ class Learning:
         typed = self.parse(query, typed=True)
         q = normalize(typed.name)
         if not q:
-            due = [{**self._entry(d["name"], "due"), "every_days": d["every_days"]} for d in self.due_items(list_names or [], scope)][:limit]
-            seen = {normalize(d["name"]) for d in due}
-            rest = [e for e in self._frequent(list_names or [], limit, scope) if normalize(e["name"]) not in seen]
-            return {"mode": "frequent", "suggestions": (due + rest)[:limit]}
+            # Reihenfolge = Häufigkeit. „Fällig nach eurem Rhythmus“ ist nur eine Markierung (⏰): vorangestellt würde
+            # gerade das nach vorne rücken, was schon lange niemand mehr kauft
+            due = {normalize(d["name"]): d["every_days"] for d in self.due_items(list_names or [], scope)}
+            return {"mode": "frequent", "suggestions": [
+                {**e, "source": "due", "every_days": due[key]} if (key := normalize(e["name"])) in due else e
+                for e in self._frequent(list_names or [], limit, scope)]}
         scores: dict[str, tuple[int, str, str]] = {}
 
         def consider(name: str, prefix_score: int, contains_score: int, source: str) -> None:
@@ -724,8 +726,13 @@ class Learning:
             "source": source,
         }
 
+    def just_bought(self, text: str) -> bool:
+        """Eben erst gekauft (abgehakt)? Dann nicht sofort wieder vorschlagen."""
+        bought = (self.history.get(normalize(self.parse(text).name)) or {}).get("bought") or []
+        return bool(bought) and time.time() - float(bought[-1]) < JUST_BOUGHT
+
     def _frequent(self, list_names: list[str], limit: int, scope: set[str] | None = None) -> list[dict[str, Any]]:
-        """Leeres Eingabefeld: oft gekaufte Artikel, die gerade nicht auf der Liste stehen."""
+        """Leeres Eingabefeld: oft gekaufte Artikel, die gerade nicht auf der Liste stehen (list_names)."""
         present = {normalize(self.parse(n).name) for n in list_names}
         now = time.time()
 
@@ -877,6 +884,9 @@ def currency_symbols(appearance: dict[str, Any] | None) -> tuple[str, ...]:
     return CURRENCIES.get((appearance or {}).get("currency") or "EUR", CURRENCIES["EUR"])
 BADGE_STYLES = ("filled", "soft", "outline", "text")
 MARK_KINDS = ("count", "size", "offer")
+
+
+JUST_BOUGHT = 20 * 3600
 
 
 def scoped_bought(entry: dict[str, Any], scope: set[str] | None) -> int:

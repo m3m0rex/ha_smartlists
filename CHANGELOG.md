@@ -4,6 +4,32 @@ All notable changes to SmartLists are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/).
 
 
+## [4.4.1] – 2026-12-30
+
+### Added
+- **"Everything checked off – finish shopping?"** When nothing is open any more but the "in cart" total is still
+  running, the list asks – also outside of shopping mode and until someone answers. *Finish* sets the total back to 0,
+  *Later* hides the question until the next shopping. (Off if the "Shopping done" button is set to *never*.)
+
+### Fixed
+- **"Bought often" shows what you really buy often.** Items still standing under "Done" were left out, and items "due by
+  your rhythm" always came first, even if nobody had bought them for months. The order is now by purchases; ⏰ is only a
+  mark. What you have just bought is not suggested again right away.
+- **Items are no longer lost when a list is added, shared or renamed.** SmartLists reloads after such a change; an item
+  added to an own list in the second before was gone afterwards.
+- **Home Assistant's built-in voice commands work with own lists** ("Add milk to my shopping list", "Check off milk").
+  They were rejected with "not allowed". Home Assistant does not say who is speaking, so they count like an automation:
+  adding and checking off is possible regardless of the shares of the list. Only lists exposed to Assist can be reached.
+- **"Due" counts correctly.** Items checked off or deleted outside of SmartLists (Home Assistant's to-do view, voice, the
+  list provider's app) and items of deleted lists no longer count as due.
+- **"Remind me tomorrow"** on an overdue item now really means tomorrow, not the day after the old date.
+- **Recurring items** are opened again later if their list is unavailable at that moment.
+- **Approving an item from a share link**: if adding fails, the item keeps waiting instead of disappearing.
+- **"Delete learned data"** now also deletes the price history, prices of single items, the item history and the price
+  history of offers.
+- **A new list with the name of a deleted one starts fresh** – no settings, prices or "bought often" from the old list.
+  Changing the entity ID of a list in Home Assistant now keeps its settings.
+
 ## [4.4.0] – 2026-12-29
 
 ### Added

@@ -451,6 +451,16 @@
             try { const r = await this._call("clear_expired_offers", {}); this._toast(`✓ ${t.offers_expired_remove}: ${r.removed}`); } catch (err) { this._toast((err && err.message) || t.error); }
             this._load(); } }, t.offers_expired_remove))));
     }
+    // alles abgehakt, aber die Summe „im Wagen“ läuft noch: Einkauf beenden? Auch außerhalb des Einkaufsmodus und
+    // so lange, bis jemand antwortet – sonst bleibt der alte Betrag stehen, wenn man es vergisst
+    const cart = this._openCart(d);
+    if (cart) {
+      out.push(h("div", { class: "expbox tripbox", role: "status" },
+        h("div", { class: "et" }, h("b", {}, "🛒 " + t.trip_ask), h("small", {}, `${t.in_cart} ${fmtMoney(cart, this._hass.language)}`)),
+        h("div", { class: "eb" },
+          h("button", { class: "btn2", type: "button", onclick: () => { this._tripLater = true; this._renderList(); } }, t.offers_expired_later),
+          h("button", { class: "btn2 primary", type: "button", onclick: (e) => { e.currentTarget.disabled = true; this._endTrip(false); } }, t.trip_finish))));
+    }
     // über einen Link hinzugefügt, wartet auf Freigabe: ✓ übernehmen / ✕ verwerfen
     if (d.pending && d.pending.length) {
       const decide = async (pid, approve) => {
@@ -545,11 +555,10 @@
     }
     // Summe, sobald Preise bekannt sind: offen und (im Einkaufsmodus) im Wagen
     // ein Angebot am Artikel zählt auch dann, wenn der Preis nicht eigens mitgeliefert wurde (Angebots-Zeile in der Notiz)
-    const sumOf = (list) => list.reduce((a, i) => a + (i.price && i.price.total ? i.price.total : i.offer && i.offer.price != null ? i.offer.price : 0), 0);
+    const sumOf = slSum;
     if (this._config.show_prices !== false && d.items.some((i) => i.price || (i.offer && i.offer.price != null))) {
       // „im Wagen“ = seit dem letzten „Einkauf beendet“ abgehakt (im Einkaufsmodus: seit seinem Beginn)
-      const since = this._tripSince(d);
-      const inTrip = done.filter((i) => !since || (i.checked_at && i.checked_at >= since));
+      const inTrip = this._inTrip(d, done);
       const openSum = sumOf(openAll), cartSum = sumOf(inTrip);
       out.push(h("div", { class: "sumbar" }, h("span", {}, t.price_sum, " ", h("small", {}, `${t.open} ${fmtMoney(openSum, this._hass.language)}${cartSum ? ` · ${t.in_cart} ${fmtMoney(cartSum, this._hass.language)}` : ""}`)),
         h("b", {}, fmtMoney(openSum + cartSum, this._hass.language)),

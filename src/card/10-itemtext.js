@@ -49,6 +49,8 @@ function splitPrice(text) {
  * auch über ein Neuladen erhalten und werden beim nächsten Öffnen mit Verbindung gesendet. */
 const OFFLINE_TYPES = new Set(["add_item", "update_item", "remove_items"]);
 const isConnErr = (e) => !!e && (e.code === 3 || /connection lost|not connected|socket/i.test(String((e && e.message) || e)));
+// Summe der bekannten Preise (ein Angebot am Artikel zählt auch ohne eigens gelieferten Preis)
+const slSum = (list) => list.reduce((a, i) => a + (i.price && i.price.total ? i.price.total : i.offer && i.offer.price != null ? i.offer.price : 0), 0);
 const offSnapKey = (e) => `smartlists-offline:${e}`;
 const offQueueKey = (e) => `smartlists-queue:${e}`;
 // offline angelegte Artikel → echte uid (über einen abgebrochenen Abgleich hinweg) und die Sperre je Liste, damit

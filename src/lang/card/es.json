@@ -679,6 +679,7 @@
   "emoji_people": "Personas",
   "emoji_symbols": "Símbolos",
   "emoji_none": "ninguno",
+  "trip_ask": "Todo marcado: ¿terminar la compra?",
   "trip_done": "Compra terminada",
   "trip_help": "El total «en el carro» vuelve a 0. Los gastos siguen registrados. Para listas que reutilizas, puedes reabrir todo lo marcado.",
   "trip_reopen": "Reabrir todo",

@@ -10,7 +10,7 @@ from typing import Any, Callable
 
 def next_due(marks: dict[str, dict[str, Any]] | None) -> str | None:
     """Früheste Fälligkeit der offenen Einträge einer Liste als Datum (JJJJ-MM-TT)."""
-    days = sorted(str(m["due"])[:10] for m in (marks or {}).values() if m.get("due") and not m.get("closed"))
+    days = sorted(str(m["due"])[:10] for m in (marks or {}).values() if m.get("due") and not m.get("closed") and not m.get("gone"))
     return days[0] if days else None
 
 

@@ -56,10 +56,10 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     names: list[str] = []
     if entity_id := msg.get("entity_id"):
         try:
-            response = await hass.services.async_call(
-                "todo", "get_items", {"entity_id": entity_id}, blocking=True, return_response=True
-            )
-            names = [i.get("summary", "") for i in ((response or {}).get(entity_id) or {}).get("items", [])]
+            # ohne Eingabe („Häufig gekauft“): ausgeblendet wird, was noch offen ist oder eben erst gekauft wurde –
+            # nicht, was von früheren Einkäufen unter „Erledigt“ steht
+            every = bool(msg["query"].strip())
+            names = [i["text"] for i in await lists.raw_items(hass, entity_id) if every or not i["checked"] or _learning(hass).just_bought(i["text"])]
         except Exception:  # noqa: BLE001 – Vorschläge sollen nie an einer Liste scheitern
             _LOGGER.debug("Vorschläge: Liste %s nicht lesbar", entity_id, exc_info=True)
             names = []

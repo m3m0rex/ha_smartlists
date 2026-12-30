@@ -60,14 +60,26 @@ async def async_check(hass: HomeAssistant) -> int:
         from . import problems
 
         problems.report(hass, "SL-TIMER-01", "calendar retry")
+    from . import marks_sync
+
+    try:
+        await marks_sync.async_sync(hass)  # außerhalb von SmartLists abgehakt oder gelöscht
+    except Exception:  # noqa: BLE001 – darf die Erinnerungen nicht aufhalten
+        _LOGGER.warning("Fälligkeiten nicht abgeglichen", exc_info=True)
     # wiederkehrende Einträge: am nächsten fälligen Tag wieder öffnen
     for entity_id, uid, mark in extras.to_reopen(dt_util.now()):
+        state = hass.states.get(entity_id)
+        if state is None or state.state == "unavailable":
+            continue  # Liste gerade nicht da: beim nächsten Durchlauf wieder
         try:
             await hass.services.async_call("todo", "update_item", {"entity_id": entity_id, "item": uid, "status": "needs_action"}, blocking=True)
-        except Exception:  # noqa: BLE001 – Eintrag gelöscht oder Liste nicht erreichbar
+        except Exception:  # noqa: BLE001 – Liste nicht erreichbar: weiter versuchen (Gelöschtes blendet marks_sync aus)
             _LOGGER.debug("Wiederkehrenden Eintrag in %s nicht geöffnet", entity_id, exc_info=True)
+            continue
         extras.set_item_mark(entity_id, uid, {"closed": False})
     for entity_id, uid, mark in extras.due_reminders(dt_util.now()):
+        if hass.states.get(entity_id) is None:
+            continue
         item = await _open_item(hass, entity_id, uid)
         if item is None:
             continue  # nicht erreichbar – beim nächsten Durchlauf wieder
@@ -100,11 +112,11 @@ async def async_check(hass: HomeAssistant) -> int:
     return sent
 
 
-def later(due: str) -> str:
-    """„Morgen erinnern“: einen Tag weiter, die Uhrzeit bleibt."""
+def later(due: str, today: str) -> str:
+    """„Morgen erinnern“: der Tag nach heute (bzw. nach einer Fälligkeit, die erst noch kommt), die Uhrzeit bleibt."""
     from datetime import date, timedelta
 
-    return (date.fromisoformat(due[:10]) + timedelta(days=1)).isoformat() + due[10:]
+    return (date.fromisoformat(max(due[:10], today)) + timedelta(days=1)).isoformat() + due[10:]
 
 
 async def async_handle_action(hass: HomeAssistant, action: str) -> bool:
@@ -120,7 +132,7 @@ async def async_handle_action(hass: HomeAssistant, action: str) -> bool:
 
         await lists.update_item(hass, entity_id, uid, checked=True)
     else:
-        due = later(str(mark["due"]))
+        due = later(str(mark["due"]), dt_util.now().strftime("%Y-%m-%d"))
         extras.set_item_mark(entity_id, uid, {"due": due})
         from . import calendar_sync
 
@@ -142,9 +154,13 @@ def async_setup_timer(hass: HomeAssistant):
 
     stop_timer = async_track_time_interval(hass, _tick, INTERVAL)
     stop_events = hass.bus.async_listen("mobile_app_notification_action", _action)
+    from . import marks_sync
+
+    stop_sync = marks_sync.async_setup(hass)
 
     def _stop() -> None:
         stop_timer()
         stop_events()
+        stop_sync()
 
     return _stop

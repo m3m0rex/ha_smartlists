@@ -170,6 +170,11 @@ async def async_reset(hass: HomeAssistant, settings: bool, data: bool, links: bo
     out: dict[str, Any] = {}
     _learning(hass).reset(settings, data)
     _extras(hass).reset(settings, data)
+    if data:  # Verlauf je Artikel und Preisverlauf der Angebote gehören dazu
+        if (log := hass.data[DOMAIN].get("itemlog")) is not None:
+            log.forget()
+        if (offers := hass.data[DOMAIN].get("offer_history")) is not None:
+            offers.reset()
     if settings:
         packs = hass.data[DOMAIN]["packs"]
         lang = (hass.config.language or "de").split("-")[0]

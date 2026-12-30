@@ -55,6 +55,15 @@ class ItemLog:
             bus.async_fire(EVENT_ITEM, {"entity_id": entity_id, "action": action, "item": text[:200], "user_id": user_id,
                                         **({"old": old[:200]} if old else {}), **({"via_link": True} if via_link else {})})
 
+    @callback
+    def forget(self, entity_id: str | None = None) -> None:
+        """Verlauf einer Liste vergessen (None = aller Listen)."""
+        if entity_id is None:
+            self.log.clear()
+        elif self.log.pop(entity_id, None) is None:
+            return
+        self._save()
+
     def for_item(self, entity_id: str, name: str, limit: int = 30) -> list[dict[str, Any]]:
         from .itemtext import DEFAULT_TAG_RULES, parse
 

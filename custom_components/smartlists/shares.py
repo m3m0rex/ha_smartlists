@@ -243,6 +243,17 @@ class Shares:
                 return p
         return None
 
+    def pending_link(self, entity_id: str, pid: str) -> dict[str, Any] | None:
+        """Der Link, über den ein wartender Eintrag kam."""
+        return next((link for link in self.links.values()
+                     if link["entity_id"] == entity_id and pid in (link.get("pending") or {})), None)
+
+    @callback
+    def restore_pending(self, link: dict[str, Any], pid: str, entry: dict[str, Any]) -> None:
+        """Übernehmen hat nicht geklappt: der Eintrag wartet weiter."""
+        link.setdefault("pending", {})[pid] = entry
+        self._save()
+
     @callback
     def revoke_all(self) -> int:
         n = len(self.links)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextvars import ContextVar
 from datetime import timedelta
 import datetime
 import logging
@@ -18,7 +19,7 @@ from homeassistant.components.todo import (
 )
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_FRIENDLY_NAME, EVENT_CALL_SERVICE
-from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import Context, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -220,11 +221,31 @@ async def async_setup_entry(
         )
 
 
+_ACTOR: ContextVar[Context | None] = ContextVar("smartlists_actor", default=None)
+
+
 class _AccessMixin:
     """Besitzer/Freigaben prüfen (eigene Listen immer, kombinierte Listen nur, wenn ein Besitzer gesetzt ist)."""
 
     data: dict[str, Any]
     _restrict_always = True
+    _unsaved = False
+
+    async def async_will_remove_from_hass(self) -> None:
+        """Vor dem Neuladen (jede neue oder geänderte Liste lädt SmartLists neu): sofort schreiben, was noch wartet.
+        Sonst liest die neue Entität den alten Stand, und das zuletzt Eingetragene ist weg."""
+        await super().async_will_remove_from_hass()
+        if self._unsaved:
+            await self._store.async_save(self._to_store())
+
+    def _delay_save(self) -> None:
+        self._unsaved = True
+
+        def data() -> dict[str, Any]:
+            self._unsaved = False
+            return self._to_store()
+
+        self._store.async_delay_save(data, 1.0)
     # Die Liste IST ihr Gerät: ohne eigenen Namen heißt die Entität wie das Gerät. Mit eigenem Namen setzt Home
     # Assistant den Gerätenamen davor („Einkauf Einkauf“; umbenannt in „xxx“ wurde daraus „Einkauf xxx“).
     _attr_has_entity_name = True
@@ -273,13 +294,16 @@ class _AccessMixin:
         return True, ctx.user_id
 
     async def _require(self, perm: str) -> None:
+        # wer gerade handelt – kombinierte Listen geben das an ihre Quell-Listen weiter (nie den Context von vorhin)
+        _ACTOR.set(self._context if self._request_user()[0] else None)
         if not self._restrict_always and not self.data.get("owner"):
             return  # kombinierte Liste ohne Besitzer: für alle wie bisher
         known, user_id = self._request_user()
         if not known:
-            # Kein frischer Context: nur bei harmlosem Umsortieren (HA-eigener WebSocket-Befehl ohne
-            # Context) zulassen, alles andere verweigern.
-            if perm == "reorder":
+            # Kein frischer Context: so ruft Home Assistant beim Umsortieren (eigener WebSocket-Befehl) und bei den
+            # eingebauten Sprachbefehlen auf („Setze Milch auf …“, „Hake Milch … ab“). Wer spricht, sagt es dabei nicht;
+            # sie gelten wie eine Automation. Umbenennen und Löschen gibt es dort nicht – weiter verweigern.
+            if perm in ("reorder", "add", "toggle"):
                 return
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_permitted",
                                          translation_placeholders={"list": self.list_title})
@@ -692,7 +716,10 @@ class CombinedTodoListEntity(_AccessMixin, TodoListEntity):
         return summary
 
     def _save(self) -> None:
-        self._store.async_delay_save(lambda: {"overrides": self._overrides}, 1.0)
+        self._delay_save()
+
+    def _to_store(self) -> dict[str, Any]:
+        return {"overrides": self._overrides}
 
     def _learning_off(self) -> bool:
         """Kombinierte Liste als „einfache Liste“ eingestellt → aus ihr nichts merken."""
@@ -701,7 +728,7 @@ class CombinedTodoListEntity(_AccessMixin, TodoListEntity):
 
     async def _call(self, service: str, data: dict[str, Any]) -> None:
         # Kontext weitergeben: so wissen Benachrichtigungen und Verlauf, wer die Änderung gemacht hat
-        await self.hass.services.async_call(TODO_DOMAIN, service, data, blocking=True, context=self._context)
+        await self.hass.services.async_call(TODO_DOMAIN, service, data, blocking=True, context=_ACTOR.get())
 
     async def async_create_todo_item(self, item: TodoItem) -> None:
         """Neuer Artikel → Standard-Hinzufügeliste."""
@@ -874,8 +901,11 @@ class OwnTodoListEntity(_AccessMixin, TodoListEntity):
         ]
 
     def _save(self) -> None:
-        self._store.async_delay_save(lambda: {"items": self._items}, 1.0)
+        self._delay_save()
         self.async_write_ha_state()
+
+    def _to_store(self) -> dict[str, Any]:
+        return {"items": self._items}
 
     def _find(self, uid: str | None) -> dict[str, Any]:
         for item in self._items:

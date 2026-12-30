@@ -170,10 +170,12 @@ class DueSensor(SensorEntity):
     def _items(self) -> list[dict[str, Any]]:
         from homeassistant.util import dt as dt_util
 
-        items = self._extras.due_now(dt_util.now())
-        for item in items:
+        items = []
+        for item in self._extras.due_now(dt_util.now()):
             state = self.hass.states.get(item["entity_id"]) if self.hass else None
-            item["list"] = state.name if state else item["entity_id"]
+            if state is None:
+                continue  # Liste gelöscht: ihre Einträge zählen nicht mehr
+            items.append({**item, "list": state.name})
         return items
 
     @property

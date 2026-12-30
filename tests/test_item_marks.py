@@ -152,15 +152,17 @@ def test_repeating_item_gets_its_next_date_when_ticked_and_is_reopened(monkeypat
     assert [u for _, u, _ in e.due_reminders(datetime(2026, 11, 27, 9, 0))] == ["u1"]   # und erinnert wieder
 
 
-def test_quick_actions_from_a_notification():
+def test_quick_actions_from_a_notification(monkeypatch):
     from smartlists import reminders
+
+    monkeypatch.setattr(reminders, "dt_util", types.SimpleNamespace(now=lambda: datetime(2026, 11, 20, 18, 0)))
 
     e = _extras()
     e.set_item_mark("todo.a", "u1", {"due": "2026-11-20T18:00", "remind": True})
     token = e.mark_token("todo.a", "u1")
     assert token and e.mark_token("todo.a", "u1") == token
     assert e.mark_by_token(token)[:2] == ("todo.a", "u1") and e.mark_by_token("nope") is None
-    assert reminders.later("2026-11-20T18:00") == "2026-11-21T18:00" and reminders.later("2026-12-31") == "2027-01-01"
+    assert reminders.later("2026-11-20T18:00", "2026-11-20") == "2026-11-21T18:00" and reminders.later("2026-12-31", "2026-12-31") == "2027-01-01"
     e.mark_reminded("todo.a", "u1")
     hass = types.SimpleNamespace(data={"smartlists": {"extras": e}})
     assert asyncio.run(reminders.async_handle_action(hass, reminders.ACTION_LATER + token)) is True

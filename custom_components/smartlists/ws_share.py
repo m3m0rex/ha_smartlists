@@ -74,6 +74,7 @@ async def ws_share_pending(hass: HomeAssistant, connection: websocket_api.Active
     if (err := _may_share(hass, msg["entity_id"], connection.user)) is not None:
         connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, err)
         return
+    link = hass.data[DOMAIN]["shares"].pending_link(msg["entity_id"], msg["pending_id"])
     p = hass.data[DOMAIN]["shares"].take_pending(msg["entity_id"], msg["pending_id"])
     if p is None:
         connection.send_error(msg["id"], "not_found", "Nicht mehr vorhanden.")
@@ -85,14 +86,16 @@ async def ws_share_pending(hass: HomeAssistant, connection: websocket_api.Active
 
         context = Context()
         SHARE_CONTEXTS[context.id] = p.get("by", "")
-        added = await lists.add_item(hass, msg["entity_id"], p["text"], context=context, from_share=True)
         shares = hass.data[DOMAIN]["shares"]
+        try:
+            added = await lists.add_item(hass, msg["entity_id"], p["text"], context=context, from_share=True)
+        except Exception as err:  # noqa: BLE001 – z. B. Liste gerade nicht erreichbar: der Eintrag darf nicht verschwinden
+            shares.restore_pending(link, msg["pending_id"], p)
+            connection.send_error(msg["id"], "smartlists_error", str(err) or type(err).__name__)
+            return
         if added and added.get("uid"):
-            for link in shares.links.values():
-                if link["entity_id"] == msg["entity_id"]:
-                    link.setdefault("added", {})[added["uid"]] = {"t": p.get("t", 0), "by": p.get("by", "")}
-                    shares._save()
-                    break
+            link.setdefault("added", {})[added["uid"]] = {"t": p.get("t", 0), "by": p.get("by", "")}
+            shares._save()
     connection.send_result(msg["id"], {})
 
 

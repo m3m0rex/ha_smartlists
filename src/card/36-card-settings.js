@@ -1245,18 +1245,30 @@
     const mode = this._ui.shop_finish || "shopping";
     return mode === "always" || (mode === "shopping" && !!this._shopping);
   }
+  _inTrip(d, items) {
+    const since = this._tripSince(d);
+    return items.filter((i) => !since || (i.checked_at && i.checked_at >= since));
+  }
+  // Betrag „im Wagen“, wenn auf der ganzen Liste nichts mehr offen ist und niemand „Einkauf beendet“ gewählt hat (sonst 0)
+  _openCart(d) {
+    if (d.items.some((i) => !i.checked)) { this._tripLater = false; return 0; }  // es geht weiter: später neu fragen
+    if (this._tripLater || this._searchQuery || this._config.show_prices === false || (this._ui && this._ui.shop_finish === "never")
+      || !d.permissions.toggle || this._isOffline()) return 0;
+    return slSum(this._inTrip(d, d.items));
+  }
+  async _endTrip(reopen) {
+    const t = this._t;
+    try {
+      const r = await this._call("finish_shopping", { reopen });
+      this._endShop();
+      if (this._shopping) this._toggleShopping();
+      this._toast(reopen ? `✓ ${t.trip_done} · ${r.reopened} ${t.unchecked}` : `✓ ${t.trip_done}`);
+    } catch (err) { this._toast((err && err.message) || t.error); }
+    await this._load();
+  }
   _finishShopping(doneCount) {
     const t = this._t;
-    const run = async (reopen) => {
-      dlg.remove();
-      try {
-        const r = await this._call("finish_shopping", { reopen });
-        this._endShop();
-        if (this._shopping) this._toggleShopping();
-        this._toast(reopen ? `✓ ${t.trip_done} · ${r.reopened} ${t.unchecked}` : `✓ ${t.trip_done}`);
-        await this._load();
-      } catch (err) { this._toast((err && err.message) || t.error); }
-    };
+    const run = (reopen) => { dlg.remove(); return this._endTrip(reopen); };
     const dlg = this._dialog(t.trip_done, h("p", {}, t.trip_help), [
       h("button", { type: "button", onclick: () => dlg.remove() }, t.cancel),
       h("button", { type: "button", onclick: () => run(true) }, `${t.trip_reopen} (${doneCount})`),

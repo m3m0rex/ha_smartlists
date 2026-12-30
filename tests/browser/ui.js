@@ -90,6 +90,19 @@ const { serve } = require("./serve");
         c._shopping = true; c._render(); await wait(60); c._shopping = false; c._render(); await wait(60);
         if (!c._listEl.querySelector(".row, .notecard")) bad.push("nach dem Einkaufsmodus keine Zeilen");
       } catch (e) { bad.push("Einkaufsmodus: " + e.message); }
+      // 6. Alles abgehakt, Summe im Wagen offen (4.4.1): Rückfrage auch ohne Einkaufsmodus, „Beenden“ ohne zweiten Dialog
+      if (c._listEl.querySelector(".row")) try {
+        const box = () => c._listEl.querySelector(".tripbox"); const sent = []; const call = c._call.bind(c); const items = c._data.items;
+        c._call = (type, data, ...rest) => { if (type === "finish_shopping") { sent.push(data); return Promise.resolve({}); } return type === "get_list" ? Promise.resolve(JSON.parse(JSON.stringify(c._data))) : call(type, data, ...rest); };
+        const set = (open) => { c._data = { ...c._data, trip_start: null, items: items.slice(0, 3).map((i, n) => ({ ...i, checked: !(open && n === 0), checked_at: 1, offer: null, price: { total: 2, unit_price: 2 } })) }; c._renderList(); };
+        set(true); if (box()) bad.push("Rückfrage erscheint, obwohl noch etwas offen ist");
+        set(false); if (!box() || !text(box()).includes("6,00")) bad.push("Rückfrage fehlt: " + text(box()));
+        box().querySelector(".btn2").click(); if (box()) bad.push("„Später“ blendet die Rückfrage nicht aus");
+        set(true); set(false); if (!box()) bad.push("Rückfrage kommt beim nächsten Einkauf nicht wieder");
+        box().querySelector(".primary").click(); await wait(80);
+        if (sent.length !== 1 || sent[0].reopen !== false || c.shadowRoot.querySelector(".dlg-back")) bad.push("„Beenden“ beendet nicht direkt: " + JSON.stringify(sent));
+        c._call = call; c._data = { ...c._data, items }; c._render();
+      } catch (e) { bad.push("Rückfrage Einkauf: " + e.stack); }
       return { bereiche: areas.length, fehler: bad };
     });
     const all = [...r.fehler, ...errors.map((e) => "Seitenfehler: " + e)];

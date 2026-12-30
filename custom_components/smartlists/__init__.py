@@ -24,6 +24,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -75,6 +76,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             hass.data[DOMAIN]["shares"].drop_entity(event.data["entity_id"])
 
     hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, _entity_removed)
+    from . import list_ids
+
+    list_ids.async_setup(hass)
+    async_at_started(hass, lambda _hass: list_ids.async_bind_all(hass))
     (await async_get_notifier(hass)).start()
     (await async_get_itemlog(hass)).start()
     websocket.async_register(hass)
